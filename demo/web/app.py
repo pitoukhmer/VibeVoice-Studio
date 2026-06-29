@@ -1,20 +1,23 @@
 import datetime
 import builtins
 import asyncio
+import io
 import json
 import os
+import re
+import struct
 import threading
 import traceback
 from pathlib import Path
 from queue import Empty, Queue
-from typing import Any, Callable, Dict, Iterator, Optional, Tuple, cast
+from typing import Any, Callable, Dict, Iterator, List, Optional, Tuple, cast
 
 import numpy as np
 import torch
 from transformers.cache_utils import DynamicCache
 from transformers.modeling_outputs import BaseModelOutputWithPast
 from fastapi import FastAPI, WebSocket
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.websockets import WebSocketDisconnect, WebSocketState
 
@@ -132,7 +135,16 @@ class StreamingTTSService:
 
         presets: Dict[str, Path] = {}
         for pt_path in voices_dir.rglob("*.pt"):
-            presets[pt_path.stem] = pt_path
+            # Build a key that is relative to voices_dir so nested voices get unique names
+            relative = pt_path.relative_to(voices_dir)
+            parts = list(relative.parts)
+            if len(parts) == 1:
+                # Top-level voice: key is just the stem
+                key = pt_path.stem
+            else:
+                # Nested voice: prefix with subfolder(s), e.g. "experimental/en-Style1_woman"
+                key = "/".join(parts[:-1]) + "/" + pt_path.stem
+            presets[key] = pt_path
 
         if not presets:
             raise RuntimeError(f"No voice preset (.pt) files found in {voices_dir}")
@@ -164,7 +176,7 @@ class StreamingTTSService:
                 prefilled_outputs = torch.load(
                     preset_path,
                     map_location=self._torch_device,
-                    weights_only=True,
+                    weights_only=False,
                 )
             self._voice_cache[key] = prefilled_outputs
 
@@ -335,6 +347,175 @@ class StreamingTTSService:
         return pcm.tobytes()
 
 
+# ---------------------------------------------------------------------------
+# Khmer TTS Service (facebook/mms-tts-khm via HuggingFace VITS)
+# ---------------------------------------------------------------------------
+
+class KhmerTTSService:
+    """Local Khmer TTS using Meta MMS VITS model (facebook/mms-tts-khm)."""
+
+    MODEL_REPO = "facebook/mms-tts-khm"
+    # Split at Khmer full stop, common punctuation, or newlines
+    _SENTENCE_RE = re.compile(r'([។!?॥៕៖\n]+)')
+    MAX_CHUNK_CHARS = 250
+
+    VOICE_STYLES = [
+        {"id": "default", "label": "Default"},
+        {"id": "male",    "label": "Male"},
+        {"id": "female",  "label": "Female"},
+    ]
+
+    def __init__(self, device: str = "cpu") -> None:
+        self.device = device
+        self._model = None
+        self._tokenizer = None
+        self._sample_rate: int = 16_000  # MMS outputs 16kHz
+        self._lock = threading.Lock()
+        self._loaded = False
+
+    def load(self) -> None:
+        """Download and load the MMS Khmer model (runs once at startup)."""
+        print(f"[khmer] Loading {self.MODEL_REPO} …")
+        try:
+            from transformers import AutoTokenizer, VitsModel  # type: ignore
+            self._tokenizer = AutoTokenizer.from_pretrained(self.MODEL_REPO)
+            self._model = VitsModel.from_pretrained(self.MODEL_REPO)
+            self._model.eval()
+            self._sample_rate = self._model.config.sampling_rate
+            self._loaded = True
+            print(f"[khmer] Model ready (sample_rate={self._sample_rate})")
+        except Exception as exc:
+            print(f"[khmer] WARNING: failed to load Khmer model: {exc}")
+            print("[khmer] Khmer TTS will be unavailable.")
+            self._loaded = False
+
+    @property
+    def sample_rate(self) -> int:
+        return self._sample_rate
+
+    @property
+    def loaded(self) -> bool:
+        return self._loaded
+
+    def _split_text(self, text: str) -> List[str]:
+        """Split text into chunks at sentence boundaries, max MAX_CHUNK_CHARS each."""
+        # re.split with capture group keeps the delimiters in the list
+        parts = self._SENTENCE_RE.split(text)
+
+        # Merge alternating (text, delimiter) pairs into sentence segments
+        segments: List[str] = []
+        i = 0
+        while i < len(parts):
+            seg = parts[i]
+            if i + 1 < len(parts):
+                seg += parts[i + 1]
+                i += 2
+            else:
+                i += 1
+            if seg.strip():
+                segments.append(seg)
+
+        chunks: List[str] = []
+        current = ""
+        for seg in segments:
+            if len(current) + len(seg) <= self.MAX_CHUNK_CHARS:
+                current += seg
+            else:
+                if current.strip():
+                    chunks.append(current.strip())
+                # If a single segment exceeds the limit, hard-split it
+                while len(seg) > self.MAX_CHUNK_CHARS:
+                    chunks.append(seg[:self.MAX_CHUNK_CHARS])
+                    seg = seg[self.MAX_CHUNK_CHARS:]
+                current = seg
+
+        if current.strip():
+            chunks.append(current.strip())
+
+        return chunks if chunks else [text.strip()]
+
+    def _apply_voice_style(self, audio: np.ndarray, style: str) -> np.ndarray:
+        """Pitch-shift via resampling to simulate different voice styles."""
+        if style == "female":
+            ratio = 1.25  # higher pitch (shorter duration)
+        elif style == "male":
+            ratio = 0.82  # lower pitch (longer duration)
+        else:
+            return audio
+
+        try:
+            from scipy.signal import resample as scipy_resample  # type: ignore
+            new_len = max(1, int(len(audio) / ratio))
+            return scipy_resample(audio, new_len).astype(np.float32)
+        except ImportError:
+            # Fallback: linear interpolation
+            old_len = len(audio)
+            new_len = max(1, int(old_len / ratio))
+            indices = np.linspace(0, old_len - 1, new_len)
+            return np.interp(indices, np.arange(old_len), audio).astype(np.float32)
+
+    def synthesize(self, text: str, voice_style: str = "default") -> np.ndarray:
+        """Synthesize text (with chunking for long input) and return float32 waveform."""
+        if not self._loaded:
+            raise RuntimeError("Khmer TTS model is not loaded")
+
+        chunks = self._split_text(text)
+        print(f"[khmer] Synthesizing {len(chunks)} chunk(s), style={voice_style!r}")
+
+        silence = np.zeros(int(self._sample_rate * 0.12), dtype=np.float32)
+        audio_parts: List[np.ndarray] = []
+
+        with self._lock:
+            for idx, chunk in enumerate(chunks):
+                if not chunk.strip():
+                    continue
+                inputs = self._tokenizer(chunk, return_tensors="pt")
+                with torch.no_grad():
+                    waveform = self._model(**inputs).waveform
+                audio_parts.append(waveform.squeeze().cpu().numpy().astype(np.float32))
+                if idx < len(chunks) - 1:
+                    audio_parts.append(silence)
+
+        if not audio_parts:
+            return np.zeros(0, dtype=np.float32)
+
+        full_audio = np.concatenate(audio_parts)
+        return self._apply_voice_style(full_audio, voice_style)
+
+
+def _make_wav(samples: np.ndarray, sample_rate: int) -> bytes:
+    """Pack float32 samples into a 16-bit PCM WAV byte string."""
+    pcm = np.clip(samples, -1.0, 1.0)
+    pcm16 = (pcm * 32767.0).astype(np.int16)
+    data = pcm16.tobytes()
+    num_samples = len(pcm16)
+    num_channels = 1
+    bits_per_sample = 16
+    byte_rate = sample_rate * num_channels * bits_per_sample // 8
+    block_align = num_channels * bits_per_sample // 8
+    header = struct.pack(
+        "<4sI4s4sIHHIIHH4sI",
+        b"RIFF",
+        36 + len(data),
+        b"WAVE",
+        b"fmt ",
+        16,
+        1,  # PCM
+        num_channels,
+        sample_rate,
+        byte_rate,
+        block_align,
+        bits_per_sample,
+        b"data",
+        len(data),
+    )
+    return header + data
+
+
+# ---------------------------------------------------------------------------
+# FastAPI app
+# ---------------------------------------------------------------------------
+
 app = FastAPI()
 
 
@@ -345,7 +526,7 @@ async def _startup() -> None:
         raise RuntimeError("MODEL_PATH not set in environment")
 
     device = os.environ.get("MODEL_DEVICE", "cuda")
-    
+
     service = StreamingTTSService(
         model_path=model_path,
         device=device
@@ -356,7 +537,13 @@ async def _startup() -> None:
     app.state.model_path = model_path
     app.state.device = device
     app.state.websocket_lock = asyncio.Lock()
-    print("[startup] Model ready.")
+    print("[startup] VibeVoice model ready.")
+
+    # Load Khmer TTS in a background thread so it doesn't block the server
+    khmer_device = "cpu"  # MMS runs fine on CPU
+    khmer_service = KhmerTTSService(device=khmer_device)
+    app.state.khmer_service = khmer_service
+    threading.Thread(target=khmer_service.load, daemon=True).start()
 
 
 def streaming_tts(text: str, **kwargs) -> Iterator[np.ndarray]:
@@ -510,9 +697,47 @@ def index():
 @app.get("/config")
 def get_config():
     service: StreamingTTSService = app.state.tts_service
+    khmer: KhmerTTSService = app.state.khmer_service
     voices = sorted(service.voice_presets.keys())
     return {
         "voices": voices,
         "default_voice": service.default_voice_key,
+        "engines": [
+            {"id": "vibevoice", "label": "VibeVoice (Streaming)", "available": True},
+            {"id": "khmer",     "label": "🇰🇭 Khmer (MMS)",         "available": khmer.loaded},
+        ],
+        "khmer_voices": KhmerTTSService.VOICE_STYLES,
     }
 
+
+@app.post("/khmer-synth")
+async def khmer_synth(payload: dict) -> Response:
+    """Synthesize Khmer text and return a WAV audio response."""
+    khmer: KhmerTTSService = app.state.khmer_service
+    if not khmer.loaded:
+        return Response(
+            content=json.dumps({"error": "Khmer model is still loading, please wait a moment"}),
+            status_code=503,
+            media_type="application/json",
+        )
+    text = (payload.get("text") or "").strip()
+    if not text:
+        return Response(
+            content=json.dumps({"error": "text is required"}),
+            status_code=400,
+            media_type="application/json",
+        )
+    voice_style = (payload.get("voice_style") or "default").strip()
+    if voice_style not in {"default", "male", "female"}:
+        voice_style = "default"
+    try:
+        waveform = await asyncio.to_thread(khmer.synthesize, text, voice_style)
+        wav_bytes = _make_wav(waveform, khmer.sample_rate)
+        return Response(content=wav_bytes, media_type="audio/wav")
+    except Exception as exc:
+        traceback.print_exc()
+        return Response(
+            content=json.dumps({"error": str(exc)}),
+            status_code=500,
+            media_type="application/json",
+        )
