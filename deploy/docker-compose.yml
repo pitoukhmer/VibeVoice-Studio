@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+  vibevoice:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: vibevoice-studio
+    restart: always
+    ports:
+      - "127.0.0.1:8000:8000"  # Bind to localhost so Nginx reverse proxy handles external traffic & SSL
+    volumes:
+      # Persistent SQLite database storage
+      - ./data:/app/demo/web/data
+      # Persistent generated audio files
+      - ./exports:/root/VibeVoice-Exports
+    environment:
+      - MODEL_DEVICE=cpu
+      - AZURE_TTS_KEY=${AZURE_TTS_KEY:-}
+      - AZURE_TTS_REGION=${AZURE_TTS_REGION:-southeastasia}
+      - ELEVENLABS_API_KEY=${ELEVENLABS_API_KEY:-}
+      - GOOGLE_TTS_KEY=${GOOGLE_TTS_KEY:-}
+      - VOICE_PRESET=${VOICE_PRESET:-}
+    deploy:
+      resources:
+        limits:
+          memory: 4G
+        reservations:
+          memory: 1G

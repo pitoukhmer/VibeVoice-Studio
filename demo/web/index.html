@@ -1,8 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
-<meta charset="UTF-8" />
-<title>VibeVoice-Realtime TTS Demo</title>
-<style>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>VibeVoice Studio</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icons/favicon.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <meta name="theme-color" content="#1f2742" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <style>
   :root {
     --bg: #f5f7fc;
     --surface: #ffffff;
@@ -13,26 +21,66 @@
     --border: rgba(85, 98, 255, 0.18);
     --shadow: 0 18px 45px rgba(31, 39, 66, 0.08);
   }
-
-  .helper-text {
-    font-size: 12px;
-    color: #8a93b5;
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
+  * { box-sizing: border-box; }
   body {
     margin: 0;
     background: var(--bg);
     font-family: 'Inter', 'Segoe UI', Roboto, Helvetica, sans-serif;
     color: var(--text-primary);
     display: flex;
-    justify-content: center;
-    padding: 48px 20px;
+    flex-direction: column;
+    min-height: 100vh;
   }
 
+  /* ---- Top header bar ---- */
+  #topBar {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  #topBarLogo {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.01em;
+  }
+  #topBarRight {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  #topBarUser { font-weight: 500; color: var(--text-primary); }
+  .top-btn {
+    border: 1px solid rgba(31,39,66,0.18);
+    background: #f1f3ff;
+    color: var(--text-primary);
+    padding: 5px 14px;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: background 0.15s;
+  }
+  .top-btn:hover { background: #e6e9ff; }
+  .top-btn.danger { border-color: rgba(220,53,69,0.3); color: #dc3545; }
+  .top-btn.danger:hover { background: #fff0f1; }
+
+  /* ---- Main content ---- */
+  #mainContent {
+    display: flex;
+    justify-content: center;
+    padding: 36px 20px 60px;
+    flex: 1;
+  }
   .app-shell {
     width: min(960px, 100%);
     background: var(--surface);
@@ -43,32 +91,12 @@
     flex-direction: column;
     gap: 28px;
   }
+  h1 { margin: 0; text-align: center; font-size: 30px; font-weight: 700; letter-spacing: 0.01em; }
 
-  h1 {
-    margin: 0;
-    text-align: center;
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: 0.01em;
-  }
-
-  .panel {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .field {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .field-label {
-    font-weight: 600;
-    font-size: 15px;
-    color: var(--text-primary);
-  }
+  .panel { display: flex; flex-direction: column; gap: 10px; }
+  .field { display: flex; flex-direction: column; gap: 8px; }
+  .field-label { font-weight: 600; font-size: 15px; color: var(--text-primary); }
+  .helper-text { font-size: 12px; color: #8a93b5; }
 
   .text-input {
     width: 100%;
@@ -84,355 +112,705 @@
     transition: border-color 0.2s, box-shadow 0.2s;
     resize: vertical;
   }
-
-  .text-input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(85, 98, 255, 0.18);
-    background: #fff;
-  }
+  .text-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(85,98,255,0.18); background: #fff; }
 
   #streamingPreviewContainer {
     border-radius: 14px;
     border: 1px solid var(--border);
     background: linear-gradient(135deg, #eef2ff 0%, #f7f9ff 100%);
     padding: 18px 20px;
-    box-shadow: inset 0 1px 2px rgba(85, 98, 255, 0.12);
+    box-shadow: inset 0 1px 2px rgba(85,98,255,0.12);
   }
-
-  #streamingPreviewHeader {
-    font-weight: 600;
-    color: var(--text-primary);
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 14px;
-    margin-bottom: 8px;
-  }
-
-  #streamingPreviewNote {
-    font-weight: 400;
-    font-size: 12px;
-    color: var(--text-muted);
-  }
-
+  #streamingPreviewHeader { font-weight: 600; color: var(--text-primary); display: flex; align-items: center; gap: 10px; font-size: 14px; margin-bottom: 8px; }
   #streamingPreview {
-    min-height: 70px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.9);
-    border: 1px solid rgba(85, 98, 255, 0.25);
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--text-primary);
-    white-space: pre-wrap;
+    min-height: 70px; padding: 10px 12px; border-radius: 10px;
+    background: rgba(255,255,255,0.9); border: 1px solid rgba(85,98,255,0.25);
+    font-family: 'Courier New', Courier, monospace; font-size: 14px; line-height: 1.5;
+    color: var(--text-primary); white-space: pre-wrap;
   }
-
   #streamingPreview.streaming-active::after {
-    content: "";
-    display: inline-block;
-    width: 2px;
-    height: 1.1em;
-    background: var(--accent);
-    margin-left: 2px;
-    animation: previewCaret 0.9s steps(1) infinite;
-    vertical-align: bottom;
+    content: ""; display: inline-block; width: 2px; height: 1.1em;
+    background: var(--accent); margin-left: 2px;
+    animation: previewCaret 0.9s steps(1) infinite; vertical-align: bottom;
   }
+  @keyframes previewCaret { 0%,50% { opacity:1; } 51%,100% { opacity:0; } }
 
-  @keyframes previewCaret {
-    0%, 50% {
-      opacity: 1;
-    }
-    51%, 100% {
-      opacity: 0;
-    }
-  }
-
-  .control-panel {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-
-  .inline-field {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-  }
-
+  .control-panel { display: flex; flex-direction: column; gap: 18px; }
+  .inline-field { display: flex; flex-direction: column; gap: 6px; }
   .select-control {
-    width: 220px;
-    border: 1px solid rgba(31, 39, 66, 0.14);
-    border-radius: 10px;
-    padding: 8px 12px;
-    font-size: 14px;
-    font-family: inherit;
-    background: #fbfcff;
-    color: var(--text-primary);
-    transition: border-color 0.2s, box-shadow 0.2s;
+    width: 220px; border: 1px solid rgba(31,39,66,0.14); border-radius: 10px;
+    padding: 8px 12px; font-size: 14px; font-family: inherit;
+    background: #fbfcff; color: var(--text-primary); transition: border-color 0.2s, box-shadow 0.2s;
   }
-
-  .select-control:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(85, 98, 255, 0.18);
-    background: #fff;
-  }
-
-  .control-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 20px 28px;
-  }
-
-  .range-control {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    font-size: 14px;
-    color: var(--text-primary);
-  }
-
-  .range-control input[type="range"] {
-    width: 200px;
-    accent-color: var(--accent);
-  }
-
-  .range-value {
-    font-weight: 600;
-    color: var(--text-primary);
-    min-width: 42px;
-    text-align: right;
-  }
+  .select-control:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(85,98,255,0.18); background: #fff; }
+  .control-row { display: flex; align-items: center; flex-wrap: wrap; gap: 20px 28px; }
+  .range-control { display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--text-primary); }
+  .range-control input[type="range"] { width: 200px; accent-color: var(--accent); }
+  .range-value { font-weight: 600; color: var(--text-primary); min-width: 42px; text-align: right; }
 
   #playback {
-    background: var(--accent);
-    color: #fff;
-    border: none;
-    padding: 10px 24px;
-    border-radius: 999px;
-    cursor: pointer;
-    font-weight: 600;
-    font-size: 14px;
-    box-shadow: 0 8px 16px rgba(85, 98, 255, 0.25);
-    transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+    background: var(--accent); color: #fff; border: none; padding: 10px 24px;
+    border-radius: 999px; cursor: pointer; font-weight: 600; font-size: 14px;
+    box-shadow: 0 8px 16px rgba(85,98,255,0.25); transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
   }
-
-  #playback:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 20px rgba(85, 98, 255, 0.28);
-  }
-
-  #playback:active {
-    transform: translateY(0);
-  }
-
-  #playback.playing {
-    background: var(--accent-strong);
-  }
+  #playback:hover { transform: translateY(-1px); box-shadow: 0 10px 20px rgba(85,98,255,0.28); }
+  #playback:active { transform: translateY(0); }
+  #playback.playing { background: var(--accent-strong); }
 
   .secondary-btn {
-    border: 1px solid rgba(31, 39, 66, 0.18);
-    background: #f1f3ff;
-    color: var(--text-primary);
-    padding: 8px 18px;
-    border-radius: 999px;
-    cursor: pointer;
-    font-size: 13px;
-    font-weight: 500;
+    border: 1px solid rgba(31,39,66,0.18); background: #f1f3ff; color: var(--text-primary);
+    padding: 8px 18px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500;
     transition: background 0.15s, border-color 0.15s;
   }
+  .secondary-btn:hover { background: #e6e9ff; border-color: rgba(31,39,66,0.26); }
+  .secondary-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
-  .secondary-btn:hover {
-    background: #e6e9ff;
-    border-color: rgba(31, 39, 66, 0.26);
-  }
-
-  .secondary-btn:disabled {
-    opacity: 0.55;
-    cursor: not-allowed;
-  }
-
-  .metrics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px 32px;
-    font-size: 14px;
-    color: var(--text-muted);
-  }
-
-  .metrics span {
-    display: flex;
-    align-items: baseline;
-    gap: 6px;
-  }
-
-  .metrics span strong {
-    color: var(--text-primary);
-    font-weight: 600;
-  }
-
-  .metric-unit {
-    color: var(--text-muted);
-    font-size: 13px;
-  }
+  .metrics { display: flex; flex-wrap: wrap; gap: 16px 32px; font-size: 14px; color: var(--text-muted); }
+  .metrics span { display: flex; align-items: baseline; gap: 6px; }
+  .metrics span strong { color: var(--text-primary); font-weight: 600; }
+  .metric-unit { color: var(--text-muted); font-size: 13px; }
 
   #logOutput {
-    max-height: 260px;
-    overflow-y: auto;
-    background: #f7f9ff;
-    color: var(--text-primary);
-    padding: 16px 18px;
-    border: 1px solid rgba(31, 39, 66, 0.12);
-    border-radius: 12px;
-    font-size: 13px;
-    line-height: 1.6;
-    box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
-    font-family: 'Fira Code', 'Courier New', Courier, monospace;
-    margin-top: 0px;
+    max-height: 260px; overflow-y: auto; background: #f7f9ff; color: var(--text-primary);
+    padding: 16px 18px; border: 1px solid rgba(31,39,66,0.12); border-radius: 12px;
+    font-size: 13px; line-height: 1.6; box-shadow: inset 0 1px 2px rgba(15,23,42,0.06);
+    font-family: 'Fira Code','Courier New',Courier,monospace; margin-top: 0;
   }
 
-  @media (max-width: 720px) {
-    .app-shell {
-      padding: 28px 20px 36px;
-      gap: 24px;
-    }
-
-    .select-control {
-      width: 100%;
-    }
-
-    .control-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 16px;
-    }
-
-    #playback {
-      width: 100%;
-      text-align: center;
-    }
-  }
-  /* ---- Engine selector ---- */
-  .engine-selector {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-bottom: 4px;
-  }
-
-  .engine-btn {
-    padding: 7px 16px;
-    border-radius: 999px;
-    border: 1.5px solid rgba(31,39,66,0.15);
-    background: #f1f3ff;
-    color: var(--text-primary);
-    font-size: 13px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
-  }
-
-  .engine-btn:hover {
-    background: #e6e9ff;
-    border-color: rgba(85,98,255,0.35);
-  }
-
-  .engine-btn.active {
-    background: var(--accent);
-    color: #fff;
-    border-color: var(--accent);
-    box-shadow: 0 4px 12px rgba(85,98,255,0.28);
-  }
-
-  .engine-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .khmer-note {
+  /* Usage badge */
+  #usageBadge {
+    display: none;
     font-size: 12px;
     color: var(--text-muted);
-    padding: 6px 10px;
-    background: #f5f5ff;
+    background: #f0f4ff;
+    border: 1px solid var(--border);
     border-radius: 8px;
-    border: 1px solid rgba(85,98,255,0.15);
+    padding: 6px 12px;
+    margin-top: 4px;
+  }
+  #usageBadge.visible { display: inline-block; }
+
+  /* ---- Engine selector ---- */
+  .engine-selector { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+  .engine-btn {
+    padding: 7px 16px; border-radius: 999px; border: 1.5px solid rgba(31,39,66,0.15);
+    background: #f1f3ff; color: var(--text-primary); font-size: 13px; font-weight: 500;
+    cursor: pointer; transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .engine-btn:hover { background: #e6e9ff; border-color: rgba(85,98,255,0.35); }
+  .engine-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); box-shadow: 0 4px 12px rgba(85,98,255,0.28); }
+  .engine-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .khmer-note { font-size: 12px; color: var(--text-muted); padding: 6px 10px; background: #f5f5ff; border-radius: 8px; border: 1px solid rgba(85,98,255,0.15); }
+  .vibevoice-only { transition: opacity 0.2s; }
+  .vibevoice-only.hidden { display: none; }
+  .khmer-only { display: none; }
+  .khmer-only.visible { display: flex; flex-direction: column; gap: 6px; }
+
+  /* Khmer fine-tune */
+  #khmerTunePanel { display: none; flex-direction: column; gap: 10px; background: #f9faff; border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; margin-top: 2px; }
+  #khmerTunePanel.visible { display: flex; }
+  .tune-row { display: flex; align-items: center; gap: 10px; }
+  .tune-row .tune-label { width: 52px; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+  .tune-row input[type=range] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+  .tune-row .tune-val { width: 42px; text-align: right; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--text-primary); }
+  #resetTuneBtn { align-self: flex-end; font-size: 11px; padding: 3px 10px; background: transparent; border: 1px solid rgba(31,39,66,0.2); border-radius: 5px; color: var(--text-muted); cursor: pointer; }
+  #resetTuneBtn:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ElevenLabs panel */
+  .elevenlabs-only { display: none; }
+  .elevenlabs-only.visible { display: flex; flex-direction: column; gap: 10px; }
+  #elPanel { background: #f0f4ff; border: 1px solid rgba(85,98,255,0.22); border-radius: 8px; padding: 14px 16px; margin-top: 2px; gap: 12px; }
+  #elPanel .tune-label { width: 72px; color: var(--text-muted); }
+  .el-select-row { display: flex; align-items: center; gap: 10px; }
+  .el-select-row .tune-label { width: 72px; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+  .el-select-row select { flex: 1; min-width: 0; border: 1px solid rgba(31,39,66,0.14); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-family: inherit; background: #fff; color: var(--text-primary); }
+  .el-note { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Edge panel */
+  .edge-only { display: none; }
+  .edge-only.visible { display: flex; flex-direction: column; gap: 10px; }
+  #edgePanel { background: #f0f8ff; border: 1px solid rgba(0,120,212,0.22); border-radius: 8px; padding: 14px 16px; margin-top: 2px; gap: 12px; }
+  #edgePanel .tune-label { width: 72px; color: var(--text-muted); }
+  .edge-select-row { display: flex; align-items: center; gap: 10px; }
+  .edge-select-row .tune-label { width: 72px; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+  .edge-select-row select { flex: 1; min-width: 0; border: 1px solid rgba(31,39,66,0.14); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-family: inherit; background: #fff; color: var(--text-primary); }
+  .edge-note { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .mms-warning { font-size: 11px; color: #b91c1c; padding: 6px 10px; background: #fef2f2; border-radius: 8px; border: 1px solid rgba(185,28,28,0.15); margin-top: 4px; }
+
+  /* Azure panel */
+  .azure-only { display: none; }
+  .azure-only.visible { display: flex; flex-direction: column; gap: 10px; }
+  #azPanel { background: #f0f8ff; border: 1px solid rgba(0,120,212,0.22); border-radius: 8px; padding: 14px 16px; margin-top: 2px; gap: 12px; }
+  #azPanel .tune-label { width: 72px; color: var(--text-muted); }
+  .az-select-row { display: flex; align-items: center; gap: 10px; }
+  .az-select-row .tune-label { width: 72px; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+  .az-select-row select { flex: 1; min-width: 0; border: 1px solid rgba(31,39,66,0.14); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-family: inherit; background: #fff; color: var(--text-primary); }
+  .az-badge { display: inline-block; font-size: 10px; font-weight: 600; background: #0078d4; color: #fff; border-radius: 4px; padding: 1px 5px; margin-left: 6px; vertical-align: middle; }
+  .az-note { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Google panel */
+  .google-only { display: none; }
+  .google-only.visible { display: flex; flex-direction: column; gap: 10px; }
+  #ggPanel { background: #f0fff4; border: 1px solid rgba(34,197,94,0.22); border-radius: 8px; padding: 14px 16px; margin-top: 2px; gap: 12px; }
+  #ggPanel .tune-label { width: 72px; color: var(--text-muted); }
+  .gg-select-row { display: flex; align-items: center; gap: 10px; }
+  .gg-select-row .tune-label { width: 72px; font-size: 12px; color: var(--text-muted); flex-shrink: 0; }
+  .gg-select-row select { flex: 1; min-width: 0; border: 1px solid rgba(31,39,66,0.14); border-radius: 8px; padding: 5px 10px; font-size: 13px; font-family: inherit; background: #fff; color: var(--text-primary); }
+  .gg-note { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  @media (max-width: 720px) {
+    .app-shell { padding: 28px 20px 36px; gap: 24px; }
+    .select-control { width: 100%; }
+    .control-row { flex-direction: column; align-items: flex-start; gap: 16px; }
+    #playback { width: 100%; text-align: center; }
   }
 
-  .vibevoice-only {
-    transition: opacity 0.2s;
+  /* ---- Login Modal ---- */
+  #loginOverlay {
+    position: fixed; inset: 0; background: rgba(31,39,66,0.55);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1000; backdrop-filter: blur(4px);
   }
-
-  .vibevoice-only.hidden {
-    display: none;
+  #loginOverlay.hidden { display: none; }
+  #loginBox {
+    background: #fff; border-radius: 20px; padding: 40px 44px;
+    width: min(420px, 92vw); box-shadow: 0 24px 60px rgba(31,39,66,0.18);
+    display: flex; flex-direction: column; gap: 20px;
   }
-
-  .khmer-only {
-    display: none;
+  #loginBox h2 { margin: 0; text-align: center; font-size: 24px; font-weight: 700; color: var(--accent); }
+  #loginBox .sub { text-align: center; font-size: 13px; color: var(--text-muted); margin-top: -10px; }
+  .login-field { display: flex; flex-direction: column; gap: 6px; }
+  .login-field label { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+  .login-field input {
+    border: 1px solid rgba(31,39,66,0.18); border-radius: 10px; padding: 10px 14px;
+    font-size: 14px; font-family: inherit; background: #f9faff;
+    transition: border-color 0.2s, box-shadow 0.2s;
   }
-
-  .khmer-only.visible {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+  .login-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(85,98,255,0.18); background: #fff; }
+  #loginBtn {
+    background: var(--accent); color: #fff; border: none; border-radius: 999px;
+    padding: 12px; font-size: 15px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(85,98,255,0.28); transition: transform 0.15s, box-shadow 0.15s;
   }
+  #loginBtn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(85,98,255,0.32); }
+  #loginError { color: #dc3545; font-size: 13px; text-align: center; display: none; }
+  #loginError.visible { display: block; }
 
+  /* ---- Admin Drawer ---- */
+  #adminOverlay {
+    position: fixed; inset: 0; background: rgba(31,39,66,0.3);
+    z-index: 500; display: none;
+  }
+  #adminOverlay.open { display: block; }
+  #adminDrawer {
+    position: fixed; top: 0; right: 0; bottom: 0; width: 520px;
+    background: #fff; box-shadow: -8px 0 40px rgba(31,39,66,0.12);
+    display: flex; flex-direction: column; z-index: 501;
+    transform: translateX(100%); transition: transform 0.3s ease;
+    overflow: hidden;
+  }
+  #adminDrawer.open { transform: translateX(0); }
+  @media (max-width: 560px) { #adminDrawer { width: 100vw; } }
+  #adminHeader {
+    padding: 18px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    flex-shrink: 0;
+  }
+  #adminHeader h2 { margin: 0; font-size: 18px; font-weight: 700; }
+  #adminCloseBtn { background: none; border: none; cursor: pointer; font-size: 22px; color: var(--text-muted); padding: 0 4px; line-height: 1; }
+  #adminCloseBtn:hover { color: var(--text-primary); }
+
+  /* Admin tabs */
+  .admin-tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .admin-tab {
+    flex: 1; padding: 12px 8px; text-align: center; font-size: 13px; font-weight: 500;
+    border: none; background: none; cursor: pointer; color: var(--text-muted);
+    border-bottom: 2px solid transparent; transition: color 0.15s, border-color 0.15s;
+  }
+  .admin-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .admin-tab:hover:not(.active) { color: var(--text-primary); }
+
+  .admin-panel { display: none; flex-direction: column; gap: 14px; padding: 18px 20px; overflow-y: auto; flex: 1; }
+  .admin-panel.active { display: flex; }
+
+  /* Admin tables */
+  .admin-table-wrap { overflow-x: auto; }
+  .admin-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .admin-table th { text-align: left; padding: 8px 10px; background: #f5f7fc; font-weight: 600; font-size: 12px; color: var(--text-muted); border-bottom: 1px solid var(--border); }
+  .admin-table td { padding: 8px 10px; border-bottom: 1px solid rgba(31,39,66,0.07); vertical-align: middle; }
+  .admin-table tr:last-child td { border-bottom: none; }
+  .admin-table tr:hover td { background: #f9faff; }
+  .badge-role { display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+  .badge-role.admin { background: #ffe8e8; color: #c0392b; }
+  .badge-role.user { background: #e8f0ff; color: #2d6cdf; }
+  .badge-active { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
+  .badge-active.on { background: #22c55e; }
+  .badge-active.off { background: #ef4444; }
+  .tbl-btn { font-size: 11px; padding: 3px 8px; border-radius: 5px; border: 1px solid rgba(31,39,66,0.18); background: #f1f3ff; cursor: pointer; color: var(--text-primary); margin-right: 3px; }
+  .tbl-btn:hover { background: #e6e9ff; }
+  .tbl-btn.danger { color: #dc3545; border-color: rgba(220,53,69,0.25); }
+  .tbl-btn.danger:hover { background: #fff0f1; }
+
+  /* Admin forms */
+  .admin-form { display: flex; flex-direction: column; gap: 10px; background: #f9faff; border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .admin-form h3 { margin: 0; font-size: 14px; font-weight: 600; }
+  .admin-form-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end; }
+  .admin-form-field { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 120px; }
+  .admin-form-field label { font-size: 11px; font-weight: 600; color: var(--text-muted); }
+  .admin-form-field input, .admin-form-field select {
+    border: 1px solid rgba(31,39,66,0.18); border-radius: 7px; padding: 6px 10px;
+    font-size: 13px; font-family: inherit; background: #fff;
+  }
+  .admin-form-field input:focus, .admin-form-field select:focus { outline: none; border-color: var(--accent); }
+  .admin-save-btn {
+    background: var(--accent); color: #fff; border: none; border-radius: 8px;
+    padding: 7px 16px; font-size: 13px; font-weight: 600; cursor: pointer;
+    align-self: flex-end;
+  }
+  .admin-save-btn:hover { background: var(--accent-strong); }
+  .admin-note { font-size: 12px; color: var(--text-muted); }
+
+  /* Filter bar */
+  .filter-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .filter-bar select, .filter-bar input { border: 1px solid rgba(31,39,66,0.18); border-radius: 7px; padding: 5px 10px; font-size: 13px; font-family: inherit; background: #fff; }
+  .filter-bar button { background: var(--accent); color: #fff; border: none; border-radius: 7px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+
+  /* Clone upload */
+  .clone-upload-area {
+    border: 2px dashed rgba(85,98,255,0.3); border-radius: 10px; padding: 20px;
+    text-align: center; color: var(--text-muted); font-size: 13px; cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .clone-upload-area:hover { border-color: var(--accent); background: #f0f4ff; }
+  .clone-upload-area input { display: none; }
+
+  /* ---- Save Dialog ---- */
+  #saveDialogOverlay {
+    position: fixed; inset: 0; background: rgba(31,39,66,0.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 600; display: none;
+  }
+  #saveDialogOverlay.open { display: flex; }
+  #saveDialog {
+    background: #fff; border-radius: 16px; padding: 28px 32px;
+    width: min(440px, 92vw); box-shadow: 0 20px 50px rgba(31,39,66,0.18);
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  #saveDialog h3 { margin: 0; font-size: 17px; font-weight: 700; }
+  .save-field { display: flex; flex-direction: column; gap: 5px; }
+  .save-field label { font-size: 12px; font-weight: 600; color: var(--text-muted); }
+  .save-field input {
+    border: 1px solid rgba(31,39,66,0.18); border-radius: 8px; padding: 8px 12px;
+    font-size: 14px; font-family: inherit; background: #f9faff;
+  }
+  .save-field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(85,98,255,0.15); }
+  .save-field .category-chip {
+    display: inline-block; background: #eef2ff; color: var(--accent);
+    border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 600;
+  }
+  .save-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .save-actions button {
+    flex: 1; padding: 9px 12px; border-radius: 999px; border: none; cursor: pointer;
+    font-size: 13px; font-weight: 600; transition: background 0.15s;
+  }
+  #saveToServerBtn { background: var(--accent); color: #fff; }
+  #saveToServerBtn:hover { background: var(--accent-strong); }
+  #saveBrowserBtn { background: #f1f3ff; color: var(--text-primary); border: 1px solid var(--border) !important; }
+  #saveBrowserBtn:hover { background: #e6e9ff; }
+  #saveDialogCloseBtn { background: none; border: 1px solid rgba(31,39,66,0.18); color: var(--text-muted); }
+  #saveDialogCloseBtn:hover { background: #f5f5f5; }
+  #saveDialogResult { font-size: 12px; padding: 8px 12px; border-radius: 8px; display: none; }
+  #saveDialogResult.success { background: #f0fdf4; color: #166534; display: block; border: 1px solid rgba(34,197,94,0.3); }
+  #saveDialogResult.error { background: #fff0f1; color: #dc3545; display: block; border: 1px solid rgba(220,53,69,0.3); }
+
+  /* ---- Toast ---- */
+  #toast {
+    position: fixed; bottom: 28px; right: 28px; background: #1f2742; color: #fff;
+    padding: 12px 20px; border-radius: 12px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 8px 24px rgba(31,39,66,0.25); z-index: 900;
+    transform: translateY(20px); opacity: 0; transition: all 0.3s ease;
+    max-width: 380px;
+  }
+  #toast.show { transform: translateY(0); opacity: 1; }
+  #toast.success { background: #166534; }
+  #toast.error { background: #991b1b; }
 </style>
+</head>
 <body>
+
+<!-- Login overlay -->
+<div id="loginOverlay">
+  <div id="loginBox">
+    <h2>VibeVoice Studio</h2>
+    <p class="sub">Sign in to continue</p>
+    <div class="login-field">
+      <label for="loginUsername">Username</label>
+      <input id="loginUsername" type="text" autocomplete="username" placeholder="admin" />
+    </div>
+    <div class="login-field">
+      <label for="loginPassword">Password</label>
+      <input id="loginPassword" type="password" autocomplete="current-password" placeholder="••••••••" />
+    </div>
+    <div id="loginError">Invalid username or password.</div>
+    <button id="loginBtn">Sign In</button>
+  </div>
+</div>
+
+<!-- Admin drawer overlay -->
+<div id="adminOverlay"></div>
+<div id="adminDrawer">
+  <div id="adminHeader">
+    <h2>Admin Panel</h2>
+    <button id="adminCloseBtn" title="Close">×</button>
+  </div>
+  <div class="admin-tabs">
+    <button class="admin-tab active" data-tab="users">Users</button>
+    <button class="admin-tab" data-tab="usage">Usage</button>
+    <button class="admin-tab" data-tab="settings">Settings</button>
+    <button class="admin-tab" data-tab="clones">Voice Clones</button>
+  </div>
+
+  <!-- Users tab -->
+  <div id="adminUsers" class="admin-panel active">
+    <div class="admin-form" id="newUserForm">
+      <h3>New User</h3>
+      <div class="admin-form-row">
+        <div class="admin-form-field"><label>Username</label><input id="nuUsername" placeholder="username" /></div>
+        <div class="admin-form-field"><label>Password</label><input id="nuPassword" type="password" placeholder="••••••" /></div>
+        <div class="admin-form-field" style="max-width:100px"><label>Role</label>
+          <select id="nuRole"><option value="user">User</option><option value="admin">Admin</option></select>
+        </div>
+      </div>
+      <div class="admin-form-row">
+        <div class="admin-form-field"><label>Quota Khmer</label><input id="nuQKhmer" type="number" value="100000" /></div>
+        <div class="admin-form-field"><label>Quota Azure</label><input id="nuQAzure" type="number" value="50000" /></div>
+        <div class="admin-form-field"><label>Quota Google</label><input id="nuQGoogle" type="number" value="200000" /></div>
+        <div class="admin-form-field"><label>Quota EL</label><input id="nuQEL" type="number" value="10000" /></div>
+      </div>
+      <button class="admin-save-btn" id="nuSaveBtn">Create User</button>
+    </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table" id="usersTable">
+        <thead><tr>
+          <th>Username</th><th>Role</th><th>Active</th>
+          <th>Khmer</th><th>Azure</th><th>Google</th><th>EL</th>
+          <th>Actions</th>
+        </tr></thead>
+        <tbody id="usersTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Usage tab -->
+  <div id="adminUsage" class="admin-panel">
+    <div class="filter-bar">
+      <select id="usageEngineFilter">
+        <option value="">All Engines</option>
+        <option value="khmer">Khmer</option>
+        <option value="azure">Azure</option>
+        <option value="google">Google</option>
+        <option value="elevenlabs">ElevenLabs</option>
+        <option value="vibevoice">VibeVoice</option>
+      </select>
+      <input id="usageLimitInput" type="number" value="100" min="1" max="1000" style="width:80px" />
+      <button id="usageRefreshBtn">Refresh</button>
+    </div>
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Time</th><th>Engine</th><th>Model</th><th>Voice</th><th>Chars</th><th>File</th></tr></thead>
+        <tbody id="usageTableBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Settings tab -->
+  <div id="adminSettings" class="admin-panel">
+    <div class="admin-form">
+      <h3>Azure Neural TTS</h3>
+      <div class="admin-form-row">
+        <div class="admin-form-field">
+          <label>Azure API Key</label>
+          <input id="azureKeyInput" type="password" placeholder="Paste your Azure TTS key…" autocomplete="off" />
+        </div>
+        <div class="admin-form-field" style="max-width:180px">
+          <label>Region</label>
+          <input id="azureRegionInput" type="text" placeholder="southeastasia" />
+        </div>
+      </div>
+      <p class="admin-note">Free tier: 500,000 Neural chars/month. Get a key at <strong>portal.azure.com</strong> → Cognitive Services → Speech. No server restart needed.</p>
+      <div id="azureStatusBadge" style="font-size:12px;margin-bottom:8px"></div>
+      <button class="admin-save-btn" id="saveAzureBtn">Apply Azure Key</button>
+    </div>
+    <div class="admin-form" style="margin-top:16px">
+      <h3>Output Folder</h3>
+      <div class="admin-form-field">
+        <label>Path where audio files are saved</label>
+        <input id="outputFolderInput" type="text" placeholder="/Users/you/VibeVoice-Exports" />
+      </div>
+      <p class="admin-note">One subfolder per model (e.g. Khmer_MMS, Azure_Sreymom). Files saved as MP3 if ffmpeg is installed.</p>
+      <button class="admin-save-btn" id="saveSettingsBtn">Save Output Folder</button>
+    </div>
+  </div>
+
+  <!-- Voice Clones tab -->
+  <div id="adminClones" class="admin-panel">
+    <div class="admin-table-wrap">
+      <table class="admin-table">
+        <thead><tr><th>Name</th><th>Engine</th><th>Voice ID</th><th>Created</th></tr></thead>
+        <tbody id="clonesTableBody"></tbody>
+      </table>
+    </div>
+    <div class="admin-form">
+      <h3>Clone New Voice</h3>
+      <div class="admin-form-row">
+        <div class="admin-form-field"><label>Voice Name</label><input id="cloneName" placeholder="My Voice" /></div>
+        <div class="admin-form-field"><label>Description</label><input id="cloneDesc" placeholder="Optional" /></div>
+      </div>
+      <label class="clone-upload-area" id="cloneUploadArea">
+        <span id="cloneUploadLabel">Click or drag to upload audio sample (MP3/WAV, 1–5 min)</span>
+        <input type="file" id="cloneFileInput" accept="audio/*" />
+      </label>
+      <div class="admin-form-row">
+        <div class="admin-form-field"><label>Engine</label>
+          <select id="cloneEngine"><option value="elevenlabs">ElevenLabs (IVC)</option></select>
+        </div>
+        <button class="admin-save-btn" id="cloneVoiceBtn" style="align-self:flex-end">Clone Voice</button>
+      </div>
+      <div id="cloneStatus" class="admin-note"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Save dialog -->
+<div id="saveDialogOverlay">
+  <div id="saveDialog">
+    <h3>Save Audio</h3>
+    <div class="save-field">
+      <label>Filename (without extension)</label>
+      <input id="saveFilename" type="text" />
+    </div>
+    <div class="save-field">
+      <label>Category / Model</label>
+      <span class="category-chip" id="saveCategoryChip">—</span>
+    </div>
+    <div id="saveDialogResult"></div>
+    <div class="save-actions">
+      <button id="saveToServerBtn">Save to Server (MP3)</button>
+      <button id="saveBrowserBtn">Browser Download (WAV)</button>
+      <button id="saveDialogCloseBtn">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+  <!-- Top bar -->
+  <div id="topBar">
+    <div id="topBarLogo">VibeVoice Studio</div>
+    <div id="topBarRight">
+      <button class="top-btn" id="installPwaBtn" style="display:none;background:#0e7a0d;color:#fff;border-color:#0e7a0d;font-weight:600">📱 Install App</button>
+      <span id="topBarUser"></span>
+      <button class="top-btn" id="adminPanelBtn" style="display:none">Admin Panel</button>
+      <button class="top-btn danger" id="logoutBtn">Sign Out</button>
+    </div>
+  </div>
+
+  <div id="mainContent">
   <div class="app-shell">
     <h1>VibeVoice-Realtime TTS Demo</h1>
 
     <section class="panel">
       <label class="field">
         <span class="field-label">Text</span>
-        <textarea
-          id="prompt"
-          class="text-input"
-          rows="4"
-        >Enter your text here and click "Start" to instantly hear the VibeVoice-Realtime TTS output audio.</textarea>
+        <textarea id="prompt" class="text-input" rows="4">Enter your text here and click "Start" to instantly hear the VibeVoice-Realtime TTS output audio.</textarea>
       </label>
-
       <div id="streamingPreviewContainer">
-        <div id="streamingPreviewHeader">
-          <span>Streaming Input Text</span>
-        </div>
+        <div id="streamingPreviewHeader"><span>Streaming Input Text</span></div>
         <div id="streamingPreview" aria-live="polite">This area will display the streaming input text in real time.</div>
       </div>
     </section>
-          <span class="helper-text">This demo requires the full text to be provided upfront. The model then receives the text via streaming input during synthesis.<br>
-            For non-punctuation special characters, applying text normalization before processing often yields better results.</span>
-          
+    <span class="helper-text">This demo requires the full text to be provided upfront. The model then receives the text via streaming input during synthesis.<br>
+      For non-punctuation special characters, applying text normalization before processing often yields better results.</span>
+
     <section class="panel control-panel">
       <!-- Engine selector -->
       <div class="inline-field">
         <span class="field-label">Engine</span>
         <div class="engine-selector" id="engineSelector">
-          <button id="engineVibevoice" class="engine-btn active" data-engine="vibevoice">⚡ VibeVoice (Streaming)</button>
-          <button id="engineKhmer"    class="engine-btn" data-engine="khmer" disabled>🇰🇭 Khmer (MMS) — loading…</button>
+          <button id="engineVibevoice"  class="engine-btn active" data-engine="vibevoice">⚡ VibeVoice (Streaming)</button>
+          <button id="engineEdge"      class="engine-btn" data-engine="edge"       disabled>🇰🇭 Edge (Khmer Neural) — checking…</button>
+          <button id="engineAzure"     class="engine-btn" data-engine="azure"      disabled>☁️ Azure Neural — checking…</button>
+          <button id="engineKhmer"     class="engine-btn" data-engine="khmer"      disabled>🇰🇭 Khmer (MMS) ⚠️ — loading…</button>
+          <button id="engineElevenLabs" class="engine-btn" data-engine="elevenlabs" disabled>🎙️ ElevenLabs — checking…</button>
+          <button id="engineGoogle"    class="engine-btn" data-engine="google"     disabled style="display:none">🔍 Google TTS — checking…</button>
         </div>
         <span class="khmer-note" id="khmerNote" style="display:none">
-          Khmer engine uses Meta MMS-TTS (facebook/mms-tts-khm). CFG &amp; Steps controls are not applicable.
+          Khmer engine uses fine-tuned MMS-TTS. CFG &amp; Steps controls are not applicable.
+          <span id="khmerHdBadge" style="display:none;margin-left:8px;background:#5562ff;color:#fff;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:700">HD</span>
+        </span>
+        <span class="mms-warning" id="mmsWarning" style="display:none">
+          ⚠️ Experimental / offline — non-commercial license (CC-BY-NC-4.0), not for client delivery.
+        </span>
+        <span class="edge-note" id="edgeNote" style="display:none">
+          Edge Neural TTS · Free, no API key needed · Same voices as Azure
         </span>
       </div>
 
       <!-- Speaker (VibeVoice only) -->
       <div class="inline-field vibevoice-only" id="speakerField">
         <span class="field-label">Speaker</span>
-        <select id="voiceSelect" class="select-control">
-          <option value="">Loading...</option>
-        </select>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <div id="voiceAvatar" style="width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;color:#fff;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,0.15)">?</div>
+          <div style="display:flex;flex-direction:column;gap:3px">
+            <select id="voiceSelect" class="select-control" style="width:220px"><option value="">Loading...</option></select>
+            <span id="voiceTagLine" style="font-size:11px;color:var(--text-muted)"></span>
+          </div>
+        </div>
       </div>
 
-      <!-- Khmer Voice Style (Khmer engine only) -->
+      <!-- Khmer Voice Style -->
       <div class="inline-field khmer-only" id="khmerVoiceField">
         <span class="field-label">Khmer Voice</span>
         <select id="khmerVoiceSelect" class="select-control">
           <option value="default">Default</option>
-          <option value="male">Male</option>
-          <option value="female">Female</option>
         </select>
+      </div>
+
+      <!-- Khmer Fine-tune Panel -->
+      <div id="khmerTunePanel" class="khmer-only">
+        <div class="tune-row">
+          <span class="tune-label">Pitch</span>
+          <input type="range" id="pitchSlider" min="-6" max="6" step="0.5" value="0">
+          <span class="tune-val" id="pitchVal">0 st</span>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Speed</span>
+          <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.05" value="1.0">
+          <span class="tune-val" id="speedVal">1.0×</span>
+        </div>
+        <div class="tune-row" id="hdModeRow" style="display:none">
+          <span class="tune-label">HD Mode</span>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:13px">
+            <input type="checkbox" id="khmerHdToggle" style="width:16px;height:16px;cursor:pointer">
+            <span>Enhance audio (slower, ↑ quality)</span>
+          </label>
+        </div>
+        <button id="resetTuneBtn" type="button">Reset</button>
+      </div>
+
+      <!-- Edge Neural TTS Controls -->
+      <div id="edgePanel" class="edge-only">
+        <div class="edge-select-row">
+          <span class="tune-label">Voice</span>
+          <select id="edgeVoiceSelect">
+            <option value="km-KH-PisethNeural">Piseth (Male)</option>
+            <option value="km-KH-SreymomNeural">Sreymom (Female)</option>
+          </select>
+        </div>
+        <div class="edge-select-row">
+          <span class="tune-label">Speed</span>
+          <select id="edgeSpeedSelect">
+            <option value="-50%">Very Slow</option>
+            <option value="-25%">Slow</option>
+            <option value="+0%" selected>Normal</option>
+            <option value="+25%">Fast</option>
+            <option value="+50%">Very Fast</option>
+          </select>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Pitch</span>
+          <input type="range" id="edgePitch" min="-10" max="10" step="1" value="0">
+          <span class="tune-val" id="edgePitchVal">0 Hz</span>
+        </div>
+        <span class="edge-note">Edge Neural TTS · km-KH voices · Free, unlimited, no API key <span class="az-badge" style="background:#0e7a0d">Free</span></span>
+      </div>
+
+      <!-- ElevenLabs Controls -->
+      <div id="elPanel" class="elevenlabs-only">
+        <div class="el-select-row">
+          <span class="tune-label">Voice</span>
+          <select id="elVoiceSelect"><option value="21m00Tcm4TlvDq8ikWAM">Rachel (Female, Calm)</option></select>
+        </div>
+        <div class="el-select-row">
+          <span class="tune-label">Model</span>
+          <select id="elModelSelect"><option value="eleven_multilingual_v2">Multilingual v2 — best quality</option></select>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Stability</span>
+          <input type="range" id="elStability" min="0" max="1" step="0.05" value="0.5">
+          <span class="tune-val" id="elStabilityVal">0.50</span>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Similarity</span>
+          <input type="range" id="elSimilarity" min="0" max="1" step="0.05" value="0.75">
+          <span class="tune-val" id="elSimilarityVal">0.75</span>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Style</span>
+          <input type="range" id="elStyle" min="0" max="1" step="0.05" value="0.0">
+          <span class="tune-val" id="elStyleVal">0.00</span>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Speed</span>
+          <input type="range" id="elSpeed" min="0.7" max="1.3" step="0.05" value="1.0">
+          <span class="tune-val" id="elSpeedVal">1.00×</span>
+        </div>
+        <span class="el-note">Stability: lower = more expressive. Similarity: higher = truer to voice.</span>
+      </div>
+
+      <!-- Azure Neural TTS Controls -->
+      <div id="azPanel" class="azure-only">
+        <div class="az-select-row">
+          <span class="tune-label">Voice</span>
+          <select id="azVoiceSelect">
+            <option value="km-KH-SreymomNeural">Sreymom (Female)</option>
+            <option value="km-KH-PisethNeural">Piseth (Male)</option>
+          </select>
+        </div>
+        <div class="az-select-row">
+          <span class="tune-label">Speed</span>
+          <select id="azSpeedSelect">
+            <option value="x-slow">Very Slow (Learning)</option>
+            <option value="slow">Slow</option>
+            <option value="medium" selected>Normal</option>
+            <option value="fast">Fast</option>
+            <option value="x-fast">Very Fast</option>
+          </select>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Pitch</span>
+          <input type="range" id="azPitch" min="-10" max="10" step="1" value="0">
+          <span class="tune-val" id="azPitchVal">0 Hz</span>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Volume</span>
+          <input type="range" id="azVolume" min="-50" max="50" step="5" value="0">
+          <span class="tune-val" id="azVolumeVal">0 %</span>
+        </div>
+        <span class="az-note">Azure Neural TTS · km-KH-SreymomNeural &amp; km-KH-PisethNeural <span class="az-badge">Professional</span> — Free: 500K chars/month</span>
+      </div>
+
+      <!-- Google TTS Controls -->
+      <div id="ggPanel" class="google-only">
+        <div class="gg-select-row">
+          <span class="tune-label">Voice</span>
+          <select id="ggVoiceSelect">
+            <option value="km-KH-Standard-A">Phalla (Female A)</option>
+          </select>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Speed</span>
+          <input type="range" id="ggSpeed" min="0.25" max="4.0" step="0.05" value="1.0">
+          <span class="tune-val" id="ggSpeedVal">1.00×</span>
+        </div>
+        <div class="tune-row">
+          <span class="tune-label">Pitch</span>
+          <input type="range" id="ggPitch" min="-20" max="20" step="0.5" value="0">
+          <span class="tune-val" id="ggPitchVal">0.0 st</span>
+        </div>
+        <span class="gg-note">Google Cloud TTS · km-KH Standard voices · Free: 4M chars/month</span>
       </div>
 
       <!-- CFG / Steps (VibeVoice only) -->
@@ -454,6 +832,7 @@
         <button id="playback">Start</button>
         <button id="saveAudio" type="button" class="secondary-btn" disabled>Save</button>
       </div>
+      <div id="usageBadge"></div>
     </section>
 
     <section class="panel">
@@ -468,7 +847,8 @@
       <pre id="logOutput"></pre>
     </section>
   </div>
-
+  </div>
+</body>
 
 <script>
 (() => {
@@ -476,6 +856,314 @@
   const BUFFER_SIZE = 2048;
   const PREBUFFER_SEC = 0.1;
 
+  // ---- Auth state ----
+  let authToken = localStorage.getItem('vv_token') || '';
+  let authUser  = null;
+
+  const authFetch = (url, opts = {}) => {
+    const headers = Object.assign({}, opts.headers || {});
+    if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+    return fetch(url, Object.assign({}, opts, { headers }));
+  };
+
+  // ---- Toast ----
+  const toast = document.getElementById('toast');
+  let toastTimer = null;
+  const showToast = (msg, type = '') => {
+    toast.textContent = msg;
+    toast.className = 'show ' + type;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toast.className = ''; }, 4000);
+  };
+
+  // ---- Login ----
+  const loginOverlay = document.getElementById('loginOverlay');
+  const loginUsername = document.getElementById('loginUsername');
+  const loginPassword = document.getElementById('loginPassword');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginError = document.getElementById('loginError');
+  const topBarUser = document.getElementById('topBarUser');
+  const adminPanelBtn = document.getElementById('adminPanelBtn');
+  const logoutBtn = document.getElementById('logoutBtn');
+
+  const showLogin = () => { loginOverlay.classList.remove('hidden'); };
+  const hideLogin = () => { loginOverlay.classList.add('hidden'); };
+
+  const applyAuth = (data) => {
+    authToken = data.token;
+    authUser  = data;
+    localStorage.setItem('vv_token', data.token);
+    topBarUser.textContent = 'Hello, ' + data.username;
+    if (data.role === 'admin') adminPanelBtn.style.display = '';
+    else adminPanelBtn.style.display = 'none';
+    hideLogin();
+  };
+
+  const doLogin = async () => {
+    const username = loginUsername.value.trim();
+    const password = loginPassword.value;
+    loginError.classList.remove('visible');
+    if (!username || !password) { loginError.classList.add('visible'); return; }
+    try {
+      const resp = await fetch('/auth/login', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ username, password }),
+      });
+      if (!resp.ok) { loginError.classList.add('visible'); return; }
+      const data = await resp.json();
+      applyAuth(data);
+      loadVoices();
+    } catch (e) {
+      loginError.classList.add('visible');
+    }
+  };
+
+  loginBtn.addEventListener('click', doLogin);
+  loginPassword.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+  logoutBtn.addEventListener('click', async () => {
+    await authFetch('/auth/logout', { method: 'POST' });
+    authToken = '';
+    authUser  = null;
+    localStorage.removeItem('vv_token');
+    showLogin();
+  });
+
+  // Validate existing token on load
+  (async () => {
+    if (!authToken) { showLogin(); return; }
+    try {
+      const resp = await authFetch('/auth/me');
+      if (!resp.ok) { showLogin(); return; }
+      const data = await resp.json();
+      applyAuth({ token: authToken, username: data.username, role: data.role });
+      loadVoices();
+    } catch (e) {
+      showLogin();
+    }
+  })();
+
+  // ---- Usage badge ----
+  const usageBadge = document.getElementById('usageBadge');
+  const refreshUsageBadge = async () => {
+    if (!authToken) return;
+    try {
+      const resp = await authFetch('/auth/me');
+      if (!resp.ok) return;
+      const d = await resp.json();
+      const quotaMap = {
+        khmer: d.quota_khmer, azure: d.quota_azure,
+        google: d.quota_google, elevenlabs: d.quota_elevenlabs,
+      };
+      const q = quotaMap[activeEngine];
+      if (q === undefined || q === -1) { usageBadge.classList.remove('visible'); return; }
+      usageBadge.textContent = `Engine: ${activeEngine} · Quota: ${q.toLocaleString()} chars`;
+      usageBadge.classList.add('visible');
+    } catch (e) {}
+  };
+
+  // ---- Admin Drawer ----
+  const adminOverlay = document.getElementById('adminOverlay');
+  const adminDrawer  = document.getElementById('adminDrawer');
+  const adminCloseBtn = document.getElementById('adminCloseBtn');
+
+  const openAdmin = () => {
+    adminOverlay.classList.add('open');
+    adminDrawer.classList.add('open');
+    loadAdminUsers();
+    loadAdminSettings();
+    loadAdminClones();
+  };
+  const closeAdmin = () => {
+    adminOverlay.classList.remove('open');
+    adminDrawer.classList.remove('open');
+  };
+  adminPanelBtn.addEventListener('click', openAdmin);
+  adminCloseBtn.addEventListener('click', closeAdmin);
+  adminOverlay.addEventListener('click', closeAdmin);
+
+  // Admin tabs
+  document.querySelectorAll('.admin-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      document.getElementById('admin' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+      if (tab === 'usage') loadAdminUsage();
+    });
+  });
+
+  // ---- Admin: Users ----
+  const usersTableBody = document.getElementById('usersTableBody');
+
+  const loadAdminUsers = async () => {
+    try {
+      const resp = await authFetch('/admin/users');
+      if (!resp.ok) return;
+      const users = await resp.json();
+      usersTableBody.innerHTML = users.map(u => `
+        <tr>
+          <td>${u.username}</td>
+          <td><span class="badge-role ${u.role}">${u.role}</span></td>
+          <td><span class="badge-active ${u.active ? 'on' : 'off'}"></span>${u.active ? 'Yes' : 'No'}</td>
+          <td>${u.quota_khmer}</td><td>${u.quota_azure}</td>
+          <td>${u.quota_google}</td><td>${u.quota_elevenlabs}</td>
+          <td>
+            <button class="tbl-btn" onclick="editUserRow(${u.id})">Edit</button>
+            <button class="tbl-btn danger" onclick="toggleUserActive(${u.id}, ${u.active})">${u.active ? 'Deactivate' : 'Activate'}</button>
+          </td>
+        </tr>
+      `).join('');
+    } catch (e) {}
+  };
+
+  window.toggleUserActive = async (uid, current) => {
+    await authFetch(`/admin/users/${uid}`, {
+      method: 'PUT', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ active: current ? 0 : 1 }),
+    });
+    loadAdminUsers();
+  };
+
+  window.editUserRow = (uid) => {
+    showToast('To edit quotas, use the API directly (PUT /admin/users/' + uid + '). Full inline edit coming soon.', '');
+  };
+
+  document.getElementById('nuSaveBtn').addEventListener('click', async () => {
+    const body = {
+      username: document.getElementById('nuUsername').value.trim(),
+      password: document.getElementById('nuPassword').value,
+      role: document.getElementById('nuRole').value,
+      quota_khmer: parseInt(document.getElementById('nuQKhmer').value) || 100000,
+      quota_azure: parseInt(document.getElementById('nuQAzure').value) || 50000,
+      quota_google: parseInt(document.getElementById('nuQGoogle').value) || 200000,
+      quota_elevenlabs: parseInt(document.getElementById('nuQEL').value) || 10000,
+    };
+    if (!body.username || !body.password) { showToast('Username and password required', 'error'); return; }
+    const resp = await authFetch('/admin/users', {
+      method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify(body),
+    });
+    if (resp.ok) {
+      showToast('User created: ' + body.username, 'success');
+      loadAdminUsers();
+      document.getElementById('nuUsername').value = '';
+      document.getElementById('nuPassword').value = '';
+    } else {
+      const d = await resp.json().catch(() => ({}));
+      showToast('Error: ' + (d.error || resp.statusText), 'error');
+    }
+  });
+
+  // ---- Admin: Usage ----
+  const usageTableBody = document.getElementById('usageTableBody');
+
+  const loadAdminUsage = async () => {
+    const engine = document.getElementById('usageEngineFilter').value;
+    const limit  = document.getElementById('usageLimitInput').value || 100;
+    const url = `/admin/usage?engine=${encodeURIComponent(engine)}&limit=${limit}`;
+    try {
+      const resp = await authFetch(url);
+      if (!resp.ok) return;
+      const rows = await resp.json();
+      usageTableBody.innerHTML = rows.map(r => `
+        <tr>
+          <td style="white-space:nowrap;font-size:11px">${r.created_at}</td>
+          <td>${r.engine}</td><td>${r.model}</td><td>${r.voice}</td>
+          <td>${r.chars}</td>
+          <td style="font-size:11px;max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${r.filename}">${r.filename}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" style="text-align:center;color:#aaa;padding:16px">No records</td></tr>';
+    } catch (e) {}
+  };
+
+  document.getElementById('usageRefreshBtn').addEventListener('click', loadAdminUsage);
+
+  // ---- Admin: Settings ----
+  const outputFolderInput = document.getElementById('outputFolderInput');
+
+  const loadAdminSettings = async () => {
+    try {
+      const resp = await authFetch('/settings');
+      if (!resp.ok) return;
+      const data = await resp.json();
+      if (data.output_folder) outputFolderInput.value = data.output_folder;
+    } catch (e) {}
+  };
+
+  document.getElementById('saveSettingsBtn').addEventListener('click', async () => {
+    const folder = outputFolderInput.value.trim();
+    if (!folder) return;
+    const resp = await authFetch('/settings', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ output_folder: folder }),
+    });
+    if (resp.ok) showToast('Settings saved', 'success');
+    else showToast('Failed to save settings', 'error');
+  });
+
+  // ---- Admin: Voice Clones ----
+  const clonesTableBody = document.getElementById('clonesTableBody');
+  const cloneFileInput  = document.getElementById('cloneFileInput');
+  const cloneUploadLabel = document.getElementById('cloneUploadLabel');
+
+  const loadAdminClones = async () => {
+    try {
+      const resp = await authFetch('/admin/clones');
+      if (!resp.ok) return;
+      const rows = await resp.json();
+      clonesTableBody.innerHTML = rows.map(r => `
+        <tr>
+          <td>${r.name}</td><td>${r.engine}</td>
+          <td style="font-size:11px;font-family:monospace">${r.voice_id}</td>
+          <td style="font-size:11px">${r.created_at}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" style="text-align:center;color:#aaa;padding:16px">No clones yet</td></tr>';
+    } catch (e) {}
+  };
+
+  cloneFileInput.addEventListener('change', () => {
+    const f = cloneFileInput.files[0];
+    if (f) cloneUploadLabel.textContent = f.name;
+  });
+
+  document.getElementById('cloneVoiceBtn').addEventListener('click', async () => {
+    const name = document.getElementById('cloneName').value.trim();
+    const desc = document.getElementById('cloneDesc').value.trim();
+    const file = cloneFileInput.files[0];
+    const statusEl = document.getElementById('cloneStatus');
+    if (!name) { statusEl.textContent = 'Voice name is required.'; return; }
+    if (!file)  { statusEl.textContent = 'Please select an audio file.'; return; }
+    statusEl.textContent = 'Uploading and cloning…';
+    const formData = new FormData();
+    formData.append('name', name);
+    formData.append('description', desc);
+    formData.append('audio_file', file);
+    try {
+      const headers = {};
+      if (authToken) headers['Authorization'] = 'Bearer ' + authToken;
+      const resp = await fetch('/elevenlabs-clone', { method: 'POST', headers, body: formData });
+      if (resp.ok) {
+        const d = await resp.json();
+        statusEl.textContent = 'Cloned! Voice ID: ' + d.voice_id;
+        showToast('Voice cloned: ' + d.name, 'success');
+        loadAdminClones();
+        loadVoices();
+        document.getElementById('cloneName').value = '';
+        document.getElementById('cloneDesc').value = '';
+        cloneFileInput.value = '';
+        cloneUploadLabel.textContent = 'Click or drag to upload audio sample (MP3/WAV, 1–5 min)';
+      } else {
+        const e = await resp.json().catch(() => ({}));
+        statusEl.textContent = 'Error: ' + (e.error || resp.statusText);
+      }
+    } catch (e) {
+      statusEl.textContent = 'Error: ' + e.message;
+    }
+  });
+
+  // ---- Audio state ----
   let audioCtx = null;
   let scriptNode = null;
   let socket = null;
@@ -483,31 +1171,6 @@
   let isPlaying = false;
   let hasStartedPlayback = false;
   let silentFrameCount = 0;
-
-  const promptInput = document.getElementById('prompt');
-  const streamingPreview = document.getElementById('streamingPreview');
-  const controlBtn = document.getElementById('playback');
-  const cfgSelect = document.getElementById('cfgScale');
-  const stepsSelect = document.getElementById('inferenceSteps');
-  const voiceSelect = document.getElementById('voiceSelect');
-  const cfgValueLabel = document.getElementById('cfgValue');
-  const stepsValueLabel = document.getElementById('stepsValue');
-  const modelGeneratedLabel = document.getElementById('modelGenerated');
-  const playbackElapsedLabel = document.getElementById('playbackElapsed');
-  const logOutput = document.getElementById('logOutput');
-  const resetBtn = document.getElementById('resetControls');
-  const saveBtn = document.getElementById('saveAudio');
-  const engineKhmerBtn = document.getElementById('engineKhmer');
-  const engineVibeBtn  = document.getElementById('engineVibevoice');
-  const khmerNote      = document.getElementById('khmerNote');
-  const vibevoiceOnlyEls = document.querySelectorAll('.vibevoice-only');
-  const khmerOnlyEls   = document.querySelectorAll('.khmer-only');
-  const khmerVoiceSelect = document.getElementById('khmerVoiceSelect');
-
-  let activeEngine = 'vibevoice'; // 'vibevoice' | 'khmer'
-  let khmerAvailable = false;
-  let khmerAudioSource = null; // AudioBufferSourceNode
-
   let playbackTimer = null;
   let lastPlaybackElapsed = 0;
   let playbackSamples = 0;
@@ -520,694 +1183,717 @@
   let recordedSamples = 0;
   let recordingComplete = false;
   let downloadUrl = null;
+  let lastAudioSampleRate = SAMPLE_RATE;
+
+  const promptInput   = document.getElementById('prompt');
+  const streamingPreview = document.getElementById('streamingPreview');
+  const controlBtn    = document.getElementById('playback');
+  const cfgSelect     = document.getElementById('cfgScale');
+  const stepsSelect   = document.getElementById('inferenceSteps');
+  const voiceSelect   = document.getElementById('voiceSelect');
+  const cfgValueLabel = document.getElementById('cfgValue');
+  const stepsValueLabel = document.getElementById('stepsValue');
+  const modelGeneratedLabel = document.getElementById('modelGenerated');
+  const playbackElapsedLabel = document.getElementById('playbackElapsed');
+  const logOutput     = document.getElementById('logOutput');
+  const resetBtn      = document.getElementById('resetControls');
+  const saveBtn       = document.getElementById('saveAudio');
+
+  const engineKhmerBtn  = document.getElementById('engineKhmer');
+  const engineVibeBtn   = document.getElementById('engineVibevoice');
+  const engineEdgeBtn   = document.getElementById('engineEdge');
+  const engineAzBtn     = document.getElementById('engineAzure');
+  const engineElBtn     = document.getElementById('engineElevenLabs');
+  const engineGgBtn     = document.getElementById('engineGoogle');
+  const khmerNote       = document.getElementById('khmerNote');
+  const mmsWarning      = document.getElementById('mmsWarning');
+  const edgeNote        = document.getElementById('edgeNote');
+  const vibevoiceOnlyEls = document.querySelectorAll('.vibevoice-only');
+  const khmerOnlyEls    = document.querySelectorAll('.khmer-only');
+
+  const khmerVoiceSelect = document.getElementById('khmerVoiceSelect');
+  const pitchSlider = document.getElementById('pitchSlider');
+  const speedSlider = document.getElementById('speedSlider');
+  const pitchVal    = document.getElementById('pitchVal');
+  const speedVal    = document.getElementById('speedVal');
+  const resetTuneBtn = document.getElementById('resetTuneBtn');
+  const khmerTunePanel = document.getElementById('khmerTunePanel');
+  const khmerHdToggle  = document.getElementById('khmerHdToggle');
+  const hdModeRow      = document.getElementById('hdModeRow');
+  const khmerHdBadge   = document.getElementById('khmerHdBadge');
+  const azVoiceSelect  = document.getElementById('azVoiceSelect');
+  const azSpeedSelect  = document.getElementById('azSpeedSelect');
+  const azPitch        = document.getElementById('azPitch');
+  const azVolume       = document.getElementById('azVolume');
+  const azPitchVal     = document.getElementById('azPitchVal');
+  const azVolumeVal    = document.getElementById('azVolumeVal');
+  const elVoiceSelect  = document.getElementById('elVoiceSelect');
+  const elModelSelect  = document.getElementById('elModelSelect');
+  const elStability    = document.getElementById('elStability');
+  const elSimilarity   = document.getElementById('elSimilarity');
+  const elStyle        = document.getElementById('elStyle');
+  const elSpeed        = document.getElementById('elSpeed');
+  const elStabilityVal = document.getElementById('elStabilityVal');
+  const elSimilarityVal = document.getElementById('elSimilarityVal');
+  const elStyleVal     = document.getElementById('elStyleVal');
+  const elSpeedVal     = document.getElementById('elSpeedVal');
+  const ggVoiceSelect  = document.getElementById('ggVoiceSelect');
+  const ggSpeed        = document.getElementById('ggSpeed');
+  const ggPitch        = document.getElementById('ggPitch');
+  const ggSpeedVal     = document.getElementById('ggSpeedVal');
+  const ggPitchVal     = document.getElementById('ggPitchVal');
+  const edgeVoiceSelect = document.getElementById('edgeVoiceSelect');
+  const edgeSpeedSelect = document.getElementById('edgeSpeedSelect');
+  const edgePitch      = document.getElementById('edgePitch');
+  const edgePitchVal   = document.getElementById('edgePitchVal');
+
+  // Slider labels
+  pitchSlider.addEventListener('input', () => { pitchVal.textContent = (parseFloat(pitchSlider.value) >= 0 ? '+' : '') + parseFloat(pitchSlider.value).toFixed(1) + ' st'; });
+  speedSlider.addEventListener('input', () => { speedVal.textContent = parseFloat(speedSlider.value).toFixed(2) + '×'; });
+  resetTuneBtn.addEventListener('click', () => { pitchSlider.value = 0; speedSlider.value = 1.0; pitchVal.textContent = '0.0 st'; speedVal.textContent = '1.00×'; });
+  azPitch.addEventListener('input',  () => { azPitchVal.textContent  = parseInt(azPitch.value) + ' Hz'; });
+  azVolume.addEventListener('input', () => { azVolumeVal.textContent = (parseInt(azVolume.value) >= 0 ? '+' : '') + parseInt(azVolume.value) + ' %'; });
+  elStability.addEventListener('input',  () => { elStabilityVal.textContent  = parseFloat(elStability.value).toFixed(2); });
+  elSimilarity.addEventListener('input', () => { elSimilarityVal.textContent = parseFloat(elSimilarity.value).toFixed(2); });
+  elStyle.addEventListener('input',      () => { elStyleVal.textContent      = parseFloat(elStyle.value).toFixed(2); });
+  elSpeed.addEventListener('input',      () => { elSpeedVal.textContent      = parseFloat(elSpeed.value).toFixed(2) + '×'; });
+  ggSpeed.addEventListener('input', () => { ggSpeedVal.textContent = parseFloat(ggSpeed.value).toFixed(2) + '×'; });
+  ggPitch.addEventListener('input', () => { ggPitchVal.textContent = (parseFloat(ggPitch.value) >= 0 ? '+' : '') + parseFloat(ggPitch.value).toFixed(1) + ' st'; });
+  edgePitch.addEventListener('input', () => { edgePitchVal.textContent = parseInt(edgePitch.value) + ' Hz'; });
+
+  let activeEngine   = 'vibevoice';
+  let khmerAvailable = false;
+  let edgeAvailable  = false;
+  let azAvailable    = false;
+  let elAvailable    = false;
+  let ggAvailable    = false;
+  let khmerAudioSource = null;
 
   const revokeDownloadUrl = () => {
-    if (downloadUrl) {
-      URL.revokeObjectURL(downloadUrl);
-      downloadUrl = null;
-    }
+    if (downloadUrl) { URL.revokeObjectURL(downloadUrl); downloadUrl = null; }
   };
 
   const updateSaveButtonState = () => {
-    if (!saveBtn) {
-      return;
-    }
-    saveBtn.disabled = recordedSamples === 0 || !recordingComplete;
+    if (saveBtn) saveBtn.disabled = recordedSamples === 0 || !recordingComplete;
   };
 
   const clearRecordedChunks = () => {
-    recordedChunks = [];
-    recordedSamples = 0;
-    recordingComplete = false;
-    revokeDownloadUrl();
-    updateSaveButtonState();
+    recordedChunks = []; recordedSamples = 0; recordingComplete = false;
+    revokeDownloadUrl(); updateSaveButtonState();
   };
 
-  const createWavBlob = () => {
-    if (!recordedSamples) {
-      return null;
-    }
+  const createWavBlob = (sr = SAMPLE_RATE) => {
+    if (!recordedSamples) return null;
     const wavBuffer = new ArrayBuffer(44 + recordedSamples * 2);
     const view = new DataView(wavBuffer);
-    const writeString = (offset, str) => {
-      for (let i = 0; i < str.length; i += 1) {
-        view.setUint8(offset + i, str.charCodeAt(i));
-      }
-    };
-
-    writeString(0, 'RIFF');
-    view.setUint32(4, 36 + recordedSamples * 2, true);
-    writeString(8, 'WAVE');
-    writeString(12, 'fmt ');
-    view.setUint32(16, 16, true);
-    view.setUint16(20, 1, true);
-    view.setUint16(22, 1, true);
-    view.setUint32(24, SAMPLE_RATE, true);
-    view.setUint32(28, SAMPLE_RATE * 2, true);
-    view.setUint16(32, 2, true);
-    view.setUint16(34, 16, true);
-    writeString(36, 'data');
-    view.setUint32(40, recordedSamples * 2, true);
-
+    const ws = (o, s) => { for (let i = 0; i < s.length; i++) view.setUint8(o + i, s.charCodeAt(i)); };
+    ws(0,'RIFF'); view.setUint32(4, 36 + recordedSamples * 2, true); ws(8,'WAVE');
+    ws(12,'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true); view.setUint32(24, sr, true);
+    view.setUint32(28, sr * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    ws(36,'data'); view.setUint32(40, recordedSamples * 2, true);
     const pcmData = new Int16Array(wavBuffer, 44, recordedSamples);
     let offset = 0;
-    recordedChunks.forEach(chunk => {
-      const chunkData = new Int16Array(chunk);
-      pcmData.set(chunkData, offset);
-      offset += chunkData.length;
-    });
+    recordedChunks.forEach(chunk => { const d = new Int16Array(chunk); pcmData.set(d, offset); offset += d.length; });
     return new Blob([wavBuffer], { type: 'audio/wav' });
   };
 
-  const updateCfgDisplay = () => {
-    cfgValueLabel.textContent = Number(cfgSelect.value).toFixed(2);
-  };
+  const wavBlobToBase64 = (blob) => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
 
-  const updateStepsDisplay = () => {
-    stepsValueLabel.textContent = Number(stepsSelect.value).toString();
-  };
-
+  const updateCfgDisplay   = () => { cfgValueLabel.textContent   = Number(cfgSelect.value).toFixed(2); };
+  const updateStepsDisplay = () => { stepsValueLabel.textContent = Number(stepsSelect.value).toString(); };
   cfgSelect.addEventListener('input', updateCfgDisplay);
   stepsSelect.addEventListener('input', updateStepsDisplay);
-  updateCfgDisplay();
-  updateStepsDisplay();
+  updateCfgDisplay(); updateStepsDisplay();
 
-  const pad2 = value => value.toString().padStart(2, '0');
-  const pad3 = value => value.toString().padStart(3, '0');
-
+  const pad2 = v => v.toString().padStart(2,'0');
+  const pad3 = v => v.toString().padStart(3,'0');
   const formatLocalTimestamp = () => {
     const d = new Date();
-    const year = d.getFullYear();
-    const month = pad2(d.getMonth() + 1);
-    const day = pad2(d.getDate());
-    const hours = pad2(d.getHours());
-    const minutes = pad2(d.getMinutes());
-    const seconds = pad2(d.getSeconds());
-    const millis = pad3(d.getMilliseconds());
-    return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}.${millis}`;
+    return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}.${pad3(d.getMilliseconds())}`;
   };
-
-  const formatSeconds = raw => {
-    const value = Number(raw);
-    return Number.isFinite(value) ? value.toFixed(2) : '0.00';
+  const formatSeconds = raw => { const v = Number(raw); return Number.isFinite(v) ? v.toFixed(2) : '0.00'; };
+  const parseTimestamp = v => {
+    if (!v) return new Date();
+    if (/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}/.test(v)) return new Date(v.replace(' ','T'));
+    return new Date(v);
   };
+  const setModelGenerated = v => { const n = Number(v); if (!Number.isFinite(n)) return; modelGeneratedTotal = Math.max(0, n); modelGeneratedLabel.textContent = formatSeconds(modelGeneratedTotal); };
+  const setPlaybackElapsed = v => { const c = Math.min(modelGeneratedTotal, Math.max(0, v)); lastPlaybackElapsed = c; playbackElapsedLabel.textContent = formatSeconds(lastPlaybackElapsed); };
 
-  const parseTimestamp = value => {
-    if (!value) {
-      return new Date();
-    }
-    if (/\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d{3}/.test(value)) {
-      return new Date(value.replace(' ', 'T'));
-    }
-    return new Date(value);
-  };
-
-  const setModelGenerated = value => {
-    const numeric = Number(value);
-    if (!Number.isFinite(numeric)) {
-      return;
-    }
-    modelGeneratedTotal = Math.max(0, numeric);
-    modelGeneratedLabel.textContent = formatSeconds(modelGeneratedTotal);
-  };
-
-  const setPlaybackElapsed = value => {
-    const capped = Math.min(modelGeneratedTotal, Math.max(0, value));
-    lastPlaybackElapsed = capped;
-    playbackElapsedLabel.textContent = formatSeconds(lastPlaybackElapsed);
-  };
-
-  const STREAMING_WPM = 180;
-  const STREAMING_INTERVAL_MS = 60000 / STREAMING_WPM;
-  let previewTimeoutId = null;
-  let previewTokens = [];
-  let previewIndex = 0;
-  let previewActive = false;
-
-  const clearPreviewTimer = () => {
-    if (previewTimeoutId) {
-      clearTimeout(previewTimeoutId);
-      previewTimeoutId = null;
-    }
-  };
-
-  const setPreviewIdle = message => {
-    if (!streamingPreview) {
-      return;
-    }
-    streamingPreview.classList.remove('streaming-active');
-    streamingPreview.textContent = message;
-  };
-
+  const STREAMING_WPM = 180, STREAMING_INTERVAL_MS = 60000 / STREAMING_WPM;
+  let previewTimeoutId = null, previewTokens = [], previewIndex = 0, previewActive = false;
+  const clearPreviewTimer = () => { if (previewTimeoutId) { clearTimeout(previewTimeoutId); previewTimeoutId = null; } };
+  const setPreviewIdle = msg => { if (!streamingPreview) return; streamingPreview.classList.remove('streaming-active'); streamingPreview.textContent = msg; };
   const schedulePreviewTick = () => {
-    if (!streamingPreview) {
-      return;
-    }
-    if (previewIndex >= previewTokens.length) {
-      streamingPreview.classList.remove('streaming-active');
-      return;
-    }
-
+    if (!streamingPreview) return;
+    if (previewIndex >= previewTokens.length) { streamingPreview.classList.remove('streaming-active'); return; }
     streamingPreview.classList.add('streaming-active');
-
-    streamingPreview.textContent += previewTokens[previewIndex];
-    previewIndex += 1;
+    streamingPreview.textContent += previewTokens[previewIndex++];
     previewTimeoutId = setTimeout(schedulePreviewTick, STREAMING_INTERVAL_MS);
   };
-
   const updateStreamingPreview = () => {
-    if (!streamingPreview) {
-      return;
-    }
-    clearPreviewTimer();
-    previewIndex = 0;
-    const source = (promptInput?.value || '').trimEnd();
+    if (!streamingPreview) return;
+    clearPreviewTimer(); previewIndex = 0;
     streamingPreview.textContent = '';
-    previewTokens = source.match(/\S+\s*/g) || [];
+    previewTokens = ((promptInput?.value || '').trimEnd()).match(/\S+\s*/g) || [];
     schedulePreviewTick();
   };
 
-  const clearLogs = () => {
-    if (logOutput) {
-      logOutput.textContent = '';
-    }
-    logEntries.length = 0;
-    modelGeneratedTotal = 0;
-    setModelGenerated(0);
-  };
-
+  const clearLogs = () => { if (logOutput) logOutput.textContent = ''; logEntries.length = 0; modelGeneratedTotal = 0; setModelGenerated(0); };
   const appendLog = (message, timestamp) => {
-    if (!logOutput) {
-      return;
-    }
-    const finalTimestamp = timestamp || formatLocalTimestamp();
-    const entry = {
-      timestamp: finalTimestamp,
-      date: parseTimestamp(finalTimestamp),
-      message,
-      seq: logSequence += 1,
-    };
+    if (!logOutput) return;
+    const ts = timestamp || formatLocalTimestamp();
+    const entry = { timestamp: ts, date: parseTimestamp(ts), message, seq: logSequence += 1 };
     logEntries.push(entry);
-    logEntries.sort((a, b) => {
-      const diff = a.date.getTime() - b.date.getTime();
-      return diff !== 0 ? diff : a.seq - b.seq;
-    });
-    if (logEntries.length > 400) {
-      logEntries.splice(0, logEntries.length - 400);
-    }
-    logOutput.textContent = logEntries
-      .map(item => `[${item.timestamp}] ${item.message}`)
-      .join('\n');
+    logEntries.sort((a, b) => { const d = a.date.getTime() - b.date.getTime(); return d !== 0 ? d : a.seq - b.seq; });
+    if (logEntries.length > 400) logEntries.splice(0, logEntries.length - 400);
+    logOutput.textContent = logEntries.map(i => `[${i.timestamp}] ${i.message}`).join('\n');
     logOutput.scrollTop = logOutput.scrollHeight;
   };
 
-  const handleSaveClick = () => {
-    if (!recordedSamples) {
-      appendLog('[Frontend] Save requested but no audio received yet');
-      return;
-    }
-    const wavBlob = createWavBlob();
-    if (!wavBlob) {
-      appendLog('[Error] Failed to assemble WAV data for download');
-      return;
-    }
-    revokeDownloadUrl();
-    downloadUrl = URL.createObjectURL(wavBlob);
-    const link = document.createElement('a');
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-    link.href = downloadUrl;
-    link.download = `vibevoice_realtime_audio_${timestamp}.wav`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    appendLog('[Frontend] Audio download triggered');
-  };
-
-  const stopPlaybackTimer = () => {
-    if (playbackTimer) {
-      clearInterval(playbackTimer);
-      playbackTimer = null;
-    }
-  };
-
-  const startPlaybackTimer = () => {
-    stopPlaybackTimer();
-    playbackTimer = setInterval(() => {
-      setPlaybackElapsed(playbackSamples / SAMPLE_RATE);
-    }, 250);
-  };
-
-  // ---- Engine switching logic ----
+  // ---- Engine switching ----
   const setEngine = (engine) => {
     activeEngine = engine;
-    engineVibeBtn.classList.toggle('active', engine === 'vibevoice');
+    engineVibeBtn.classList.toggle('active',  engine === 'vibevoice');
+    engineEdgeBtn.classList.toggle('active',  engine === 'edge');
     engineKhmerBtn.classList.toggle('active', engine === 'khmer');
-    const isKhmer = engine === 'khmer';
+    engineAzBtn.classList.toggle('active',    engine === 'azure');
+    engineElBtn.classList.toggle('active',    engine === 'elevenlabs');
+    engineGgBtn.classList.toggle('active',    engine === 'google');
+    const isEdge = engine === 'edge', isKhmer = engine === 'khmer', isAz = engine === 'azure',
+          isEl = engine === 'elevenlabs', isGg = engine === 'google';
     khmerNote.style.display = isKhmer ? '' : 'none';
-    vibevoiceOnlyEls.forEach(el => el.classList.toggle('hidden', isKhmer));
-    khmerOnlyEls.forEach(el => el.classList.toggle('visible', isKhmer));
+    mmsWarning.style.display = isKhmer ? '' : 'none';
+    edgeNote.style.display = isEdge ? '' : 'none';
+    vibevoiceOnlyEls.forEach(e => e.classList.toggle('hidden', isEdge || isKhmer || isAz || isEl || isGg));
+    khmerOnlyEls.forEach(e => e.classList.toggle('visible', isKhmer));
+    document.querySelectorAll('.edge-only').forEach(e => e.classList.toggle('visible', isEdge));
+    document.querySelectorAll('.azure-only').forEach(e => e.classList.toggle('visible', isAz));
+    document.querySelectorAll('.elevenlabs-only').forEach(e => e.classList.toggle('visible', isEl));
+    document.querySelectorAll('.google-only').forEach(e => e.classList.toggle('visible', isGg));
     appendLog(`[Frontend] Switched engine to: ${engine}`);
+    refreshUsageBadge();
   };
 
-  engineVibeBtn.addEventListener('click', () => setEngine('vibevoice'));
-  engineKhmerBtn.addEventListener('click', () => {
-    if (khmerAvailable) setEngine('khmer');
-  });
+  engineVibeBtn.addEventListener('click',  () => setEngine('vibevoice'));
+  engineEdgeBtn.addEventListener('click',  () => { if (edgeAvailable) setEngine('edge'); });
+  engineKhmerBtn.addEventListener('click', () => { if (khmerAvailable) setEngine('khmer'); });
+  engineAzBtn.addEventListener('click',    () => { if (azAvailable)    setEngine('azure'); });
+  engineElBtn.addEventListener('click',    () => { if (elAvailable)    setEngine('elevenlabs'); });
+  engineGgBtn.addEventListener('click',    () => { if (ggAvailable)    setEngine('google'); });
+
+  const hasKhmerText = (text) => /[ក-៿]/.test(text);
 
   const loadVoices = async () => {
     try {
       voiceSelect.disabled = true;
-      const response = await fetch('/config');
-      if (!response.ok) {
-        throw new Error(`Failed to fetch config: ${response.status}`);
-      }
-      const data = await response.json();
+      const resp = await authFetch('/config');
+      if (!resp.ok) throw new Error(`Failed to fetch config: ${resp.status}`);
+      const data = await resp.json();
       const voices = Array.isArray(data.voices) ? data.voices : [];
       voiceSelect.innerHTML = '';
       if (voices.length === 0) {
-        const option = document.createElement('option');
-        option.value = '';
-        option.textContent = 'No voices available';
-        voiceSelect.appendChild(option);
+        voiceSelect.appendChild(Object.assign(document.createElement('option'), { value:'', textContent:'No voices available' }));
         voiceSelect.disabled = true;
-        appendLog('[Error] No voice presets available');
       } else {
-        voices.forEach(voice => {
-          const option = document.createElement('option');
-          option.value = voice;
-          option.textContent = voice;
-          voiceSelect.appendChild(option);
-        });
-        if (data.default_voice && voices.includes(data.default_voice)) {
-          voiceSelect.value = data.default_voice;
-        }
+        voices.forEach(v => voiceSelect.appendChild(Object.assign(document.createElement('option'), { value: v, textContent: v })));
+        if (data.default_voice && voices.includes(data.default_voice)) voiceSelect.value = data.default_voice;
         voiceSelect.disabled = false;
+        updateVoiceAvatar(voiceSelect.value);
         appendLog(`[Frontend] Loaded ${voices.length} voice presets`);
       }
 
-      // Populate Khmer voice selector from config
-      const khmerVoices = Array.isArray(data.khmer_voices) ? data.khmer_voices : [];
-      if (khmerVoices.length > 0 && khmerVoiceSelect) {
+      // Khmer voices
+      const kv = Array.isArray(data.khmer_voices) ? data.khmer_voices : [];
+      if (kv.length && khmerVoiceSelect) {
         khmerVoiceSelect.innerHTML = '';
-        khmerVoices.forEach(v => {
-          const opt = document.createElement('option');
-          opt.value = v.id;
-          opt.textContent = v.label;
-          khmerVoiceSelect.appendChild(opt);
-        });
+        kv.forEach(v => khmerVoiceSelect.appendChild(Object.assign(document.createElement('option'), { value: v.id, textContent: v.label })));
+      }
+      // Khmer HD mode availability
+      if (data.khmer_hd_available && hdModeRow) {
+        hdModeRow.style.display = '';
+        if (khmerHdBadge) khmerHdBadge.style.display = '';
       }
 
-      // Update Khmer engine button
+      // ElevenLabs voices
+      const elVoices = Array.isArray(data.elevenlabs_voices) ? data.elevenlabs_voices : [];
+      if (elVoices.length && elVoiceSelect) {
+        elVoiceSelect.innerHTML = '';
+        elVoices.forEach(v => elVoiceSelect.appendChild(Object.assign(document.createElement('option'), { value: v.id, textContent: v.label })));
+      }
+      const elModels = Array.isArray(data.elevenlabs_models) ? data.elevenlabs_models : [];
+      if (elModels.length && elModelSelect) {
+        elModelSelect.innerHTML = '';
+        elModels.forEach(m => elModelSelect.appendChild(Object.assign(document.createElement('option'), { value: m.id, textContent: m.label })));
+      }
+
+      // Google voices
+      const gv = Array.isArray(data.google_voices) ? data.google_voices : [];
+      if (gv.length && ggVoiceSelect) {
+        ggVoiceSelect.innerHTML = '';
+        gv.forEach(v => ggVoiceSelect.appendChild(Object.assign(document.createElement('option'), { value: v.id, textContent: v.label })));
+      }
+
+      // Edge voices
+      const ev = Array.isArray(data.edge_voices) ? data.edge_voices : [];
+      if (ev.length && edgeVoiceSelect) {
+        edgeVoiceSelect.innerHTML = '';
+        ev.forEach(v => edgeVoiceSelect.appendChild(Object.assign(document.createElement('option'), { value: v.id, textContent: v.label })));
+      }
+
+      // Engine availability
       const engines = Array.isArray(data.engines) ? data.engines : [];
-      const khmerEngine = engines.find(e => e.id === 'khmer');
-      if (khmerEngine && khmerEngine.available) {
-        khmerAvailable = true;
-        engineKhmerBtn.disabled = false;
-        engineKhmerBtn.textContent = '🇰🇭 Khmer (MMS)';
+
+      const edgeE = engines.find(e => e.id === 'edge');
+      if (edgeE?.available) { edgeAvailable = true; engineEdgeBtn.disabled = false; engineEdgeBtn.textContent = '🇰🇭 Edge (Khmer Neural)'; appendLog('[Frontend] Edge Neural TTS ready'); }
+      else { engineEdgeBtn.textContent = '🇰🇭 Edge (Khmer Neural) — unavailable'; engineEdgeBtn.disabled = true; }
+
+      const khmerE = engines.find(e => e.id === 'khmer');
+      if (khmerE?.available) {
+        khmerAvailable = true; engineKhmerBtn.disabled = false;
+        engineKhmerBtn.textContent = khmerE.label || '🇰🇭 Khmer (MMS) ⚠️ Experimental';
       } else {
-        engineKhmerBtn.textContent = '🇰🇭 Khmer (MMS) — loading…';
-        // Poll every 1.5s until the model is ready
+        engineKhmerBtn.textContent = '🇰🇭 Khmer (MMS) ⚠️ — loading…';
         const poll = setInterval(async () => {
           try {
-            const r = await fetch('/config');
-            const d = await r.json();
-            const ke = (d.engines || []).find(e => e.id === 'khmer');
-            if (ke && ke.available) {
-              khmerAvailable = true;
-              engineKhmerBtn.disabled = false;
-              engineKhmerBtn.textContent = '🇰🇭 Khmer (MMS)';
-              appendLog('[Frontend] Khmer engine is ready');
-              clearInterval(poll);
-            }
+            const r = await authFetch('/config'); const d = await r.json();
+            const ke = (d.engines||[]).find(e => e.id === 'khmer');
+            if (ke?.available) { khmerAvailable = true; engineKhmerBtn.disabled = false; engineKhmerBtn.textContent = ke.label || '🇰🇭 Khmer (MMS) ⚠️ Experimental'; appendLog('[Frontend] Khmer MMS engine ready (experimental)'); clearInterval(poll); }
           } catch (_) {}
         }, 1500);
       }
+
+      const azE = engines.find(e => e.id === 'azure');
+      if (azE?.available) { azAvailable = true; engineAzBtn.disabled = false; engineAzBtn.textContent = '☁️ Azure Neural'; appendLog('[Frontend] Azure Neural TTS ready'); }
+      else { engineAzBtn.textContent = '☁️ Azure Neural — no key'; engineAzBtn.disabled = true; }
+
+      const elE = engines.find(e => e.id === 'elevenlabs');
+      if (elE?.available) { elAvailable = true; engineElBtn.disabled = false; engineElBtn.textContent = '🎙️ ElevenLabs'; appendLog('[Frontend] ElevenLabs ready'); }
+      else { engineElBtn.textContent = '🎙️ ElevenLabs — no API key'; engineElBtn.disabled = true; }
+
+      const ggE = engines.find(e => e.id === 'google');
+      if (ggE?.available) { ggAvailable = true; engineGgBtn.disabled = false; engineGgBtn.textContent = '🔍 Google TTS'; engineGgBtn.style.display = ''; appendLog('[Frontend] Google TTS ready'); }
+      else { engineGgBtn.style.display = 'none'; engineGgBtn.disabled = true; }
+
     } catch (err) {
       console.error('Failed to load voices', err);
-      voiceSelect.innerHTML = '';
-      const option = document.createElement('option');
-      option.value = '';
-      option.textContent = 'Load failed';
-      voiceSelect.appendChild(option);
-      voiceSelect.disabled = true;
       appendLog('[Error] Failed to load voice presets');
     }
   };
 
-  loadVoices();
+  // ---- Voice avatar ----
+  const AVATAR_COLORS_M = ['#3b5bdb','#1971c2','#0c8599','#2f9e44','#5c7cfa'];
+  const AVATAR_COLORS_F = ['#9c36b5','#c2255c','#e8590c','#d63939','#7048e8'];
+  const updateVoiceAvatar = (key) => {
+    const avatarEl   = document.getElementById('voiceAvatar');
+    const tagLineEl  = document.getElementById('voiceTagLine');
+    if (!avatarEl || !key) return;
+    const base    = key.split('/').pop();           // strip "experimental/" prefix
+    const parts   = base.split('-');                // e.g. ["en","Carter","man"]
+    const lang    = parts[0] || 'en';
+    const rawName = parts.slice(1).join('-');       // "Carter_man"
+    const isF     = rawName.toLowerCase().includes('woman') || rawName.toLowerCase().includes('girl');
+    const isM     = rawName.toLowerCase().includes('man')   || rawName.toLowerCase().includes('boy');
+    const name    = rawName.replace(/_?(man|woman|boy|girl)$/i,'').replace(/_/g,' ') || key;
+    const initials = name.trim().slice(0,2).toUpperCase() || '??';
+    const hash    = [...name].reduce((a,c) => a + c.charCodeAt(0), 0);
+    const colors  = isF ? AVATAR_COLORS_F : AVATAR_COLORS_M;
+    avatarEl.style.background = colors[hash % colors.length];
+    avatarEl.textContent = initials;
+    const genderTag  = isF ? '♀ Female' : isM ? '♂ Male' : '● Neutral';
+    const langLabel  = lang.toUpperCase();
+    const isExp      = key.includes('experimental/') ? ' · Experimental' : '';
+    if (tagLineEl) tagLineEl.textContent = `${langLabel} · ${genderTag}${isExp}`;
+  };
+  voiceSelect.addEventListener('change', () => updateVoiceAvatar(voiceSelect.value));
 
-  resetBtn.addEventListener('click', () => {
-    cfgSelect.value = '1.5';
-    stepsSelect.value = '5';
-    updateCfgDisplay();
-    updateStepsDisplay();
-    appendLog('[Frontend] Controls reset to defaults (CFG=1.5, Steps=5)');
-  });
-
-  if (promptInput) {
-    promptInput.addEventListener('input', () => {
-      if (previewActive) {
-        updateStreamingPreview();
+  // ---- Azure key via admin panel ----
+  const saveAzureBtn    = document.getElementById('saveAzureBtn');
+  const azureKeyInput   = document.getElementById('azureKeyInput');
+  const azureRegionInput= document.getElementById('azureRegionInput');
+  const azureStatusBadge= document.getElementById('azureStatusBadge');
+  if (saveAzureBtn) {
+    saveAzureBtn.addEventListener('click', async () => {
+      const key    = (azureKeyInput?.value || '').trim();
+      const region = (azureRegionInput?.value || 'southeastasia').trim();
+      if (!key) { azureStatusBadge.textContent = '⚠ Please enter an API key.'; azureStatusBadge.style.color='#dc3545'; return; }
+      saveAzureBtn.disabled = true; saveAzureBtn.textContent = 'Applying…';
+      try {
+        const resp = await authFetch('/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ azure_key: key, azure_region: region }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) throw new Error(data.error || resp.statusText);
+        azureStatusBadge.textContent = '✓ Azure key saved. Reloading engine status…';
+        azureStatusBadge.style.color = '#166534';
+        azureKeyInput.value = '';
+        // Reload config so engine button updates
+        await loadVoices();
+        showToast('Azure Neural TTS is now active.');
+      } catch (e) {
+        azureStatusBadge.textContent = `✗ ${e.message}`;
+        azureStatusBadge.style.color = '#dc3545';
+      } finally {
+        saveAzureBtn.disabled = false; saveAzureBtn.textContent = 'Apply Azure Key';
       }
     });
   }
 
+  resetBtn.addEventListener('click', () => { cfgSelect.value = '1.5'; stepsSelect.value = '5'; updateCfgDisplay(); updateStepsDisplay(); appendLog('[Frontend] Controls reset to defaults'); });
+  if (promptInput) promptInput.addEventListener('input', () => { if (previewActive) updateStreamingPreview(); });
+
   const handleLogMessage = raw => {
     let payload;
-    try {
-      payload = JSON.parse(raw);
-    } catch (err) {
-      appendLog(`[Error] Failed to parse log message: ${raw}`);
-      return;
-    }
-    if (!payload || payload.type !== 'log') {
-      appendLog(`[Log] ${raw}`);
-      return;
-    }
-
+    try { payload = JSON.parse(raw); } catch (e) { appendLog(`[Error] Failed to parse log message: ${raw}`); return; }
+    if (!payload || payload.type !== 'log') { appendLog(`[Log] ${raw}`); return; }
     const { event, data = {}, timestamp } = payload;
     switch (event) {
-      case 'backend_request_received': {
-        const cfg = typeof data.cfg_scale === 'number' ? data.cfg_scale.toFixed(3) : data.cfg_scale;
-        const steps = data.inference_steps ?? 'default';
-        const voice = data.voice || 'default';
-        const textLength = data.text_length ?? 0;
-        appendLog(`[Backend]  Received request`, timestamp);
-        break;
-      }
-      case 'backend_first_chunk_sent':
-        appendLog('[Backend]  Sent first audio chunk', timestamp);
-        break;
+      case 'backend_request_received': appendLog(`[Backend]  Received request`, timestamp); break;
+      case 'backend_first_chunk_sent': appendLog('[Backend]  Sent first audio chunk', timestamp); break;
       case 'model_progress':
-        if (typeof data.generated_sec !== 'undefined') {
-          const generated = Number(data.generated_sec);
-          if (Number.isFinite(generated)) {
-            setModelGenerated(generated);
-          }
-        }
+        if (typeof data.generated_sec !== 'undefined') { const g = Number(data.generated_sec); if (Number.isFinite(g)) setModelGenerated(g); }
         return;
-      case 'generation_error':
-        appendLog(`[Error] Generation error: ${data.message || 'Unknown error'}`, timestamp);
-        break;
-      case 'backend_error':
-        appendLog(`[Error] Backend error: ${data.message || 'Unknown error'}`, timestamp);
-        break;
-      case 'client_disconnected':
-        appendLog('[Frontend] Client disconnected', timestamp);
-        break;
+      case 'generation_error': appendLog(`[Error] Generation error: ${data.message||'Unknown'}`, timestamp); break;
+      case 'backend_error': appendLog(`[Error] Backend error: ${data.message||'Unknown'}`, timestamp); break;
+      case 'client_disconnected': appendLog('[Frontend] Client disconnected', timestamp); break;
       case 'backend_stream_complete':
         appendLog('[Backend]  Backend finished', timestamp);
-        recordingComplete = true;
-        updateSaveButtonState();
+        recordingComplete = true; updateSaveButtonState();
+        refreshUsageBadge();
         break;
-      default:
-        appendLog(`[Log] Event ${event}`, timestamp);
-        break;
+      default: appendLog(`[Log] Event ${event}`, timestamp);
     }
   };
 
-  const updateButtonLabel = () => {
-    controlBtn.textContent = isPlaying ? 'Stop' : 'Start';
-    controlBtn.classList.toggle('playing', isPlaying);
-  };
-
-  const appendAudio = chunk => {
-    const merged = new Float32Array(buffer.length + chunk.length);
-    merged.set(buffer, 0);
-    merged.set(chunk, buffer.length);
-    buffer = merged;
-  };
-
+  const updateButtonLabel = () => { controlBtn.textContent = isPlaying ? 'Stop' : 'Start'; controlBtn.classList.toggle('playing', isPlaying); };
+  const appendAudio = chunk => { const m = new Float32Array(buffer.length + chunk.length); m.set(buffer,0); m.set(chunk,buffer.length); buffer = m; };
   const pullAudio = frameCount => {
-    const available = buffer.length;
-    if (available === 0) {
-      return new Float32Array(frameCount);
+    if (buffer.length === 0) return new Float32Array(frameCount);
+    if (buffer.length <= frameCount) {
+      const c = buffer; buffer = new Float32Array(0);
+      if (c.length < frameCount) { const p = new Float32Array(frameCount); p.set(c,0); return p; }
+      return c;
     }
-    if (available <= frameCount) {
-      const chunk = buffer;
-      buffer = new Float32Array(0);
-      if (chunk.length < frameCount) {
-        const padded = new Float32Array(frameCount);
-        padded.set(chunk, 0);
-        return padded;
-      }
-      return chunk;
-    }
-    const chunk = buffer.subarray(0, frameCount);
-    buffer = buffer.subarray(frameCount);
-    return chunk;
+    const c = buffer.subarray(0, frameCount); buffer = buffer.subarray(frameCount); return c;
   };
-
-  const closeSocket = () => {
-    if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) {
-      socket.close();
-    }
-    socket = null;
-  };
-
+  const closeSocket = () => { if (socket && (socket.readyState === WebSocket.OPEN || socket.readyState === WebSocket.CONNECTING)) socket.close(); socket = null; };
   const resetPlaybackFlags = (resetSamples = true) => {
     buffer = new Float32Array(0);
-    if (resetSamples) {
-      playbackSamples = 0;
-      setPlaybackElapsed(0);
-    }
-    hasStartedPlayback = false;
-    silentFrameCount = 0;
-    firstBrowserChunkLogged = false;
-    playbackStartedLogged = false;
+    if (resetSamples) { playbackSamples = 0; setPlaybackElapsed(0); }
+    hasStartedPlayback = false; silentFrameCount = 0; firstBrowserChunkLogged = false; playbackStartedLogged = false;
   };
-
   const teardownAudio = () => {
-    if (scriptNode) {
-      try { scriptNode.disconnect(); } catch (err) { console.warn('disconnect error', err); }
-      scriptNode.onaudioprocess = null;
-    }
-    if (audioCtx) {
-      try { audioCtx.close(); } catch (err) { console.warn('audioCtx.close error', err); }
-    }
-    audioCtx = null;
-    scriptNode = null;
+    if (khmerAudioSource) { try { khmerAudioSource.stop(); } catch (_) {} khmerAudioSource = null; }
+    if (scriptNode) { try { scriptNode.disconnect(); } catch (e) {} scriptNode.onaudioprocess = null; }
+    if (audioCtx) { try { audioCtx.close(); } catch (e) {} }
+    audioCtx = null; scriptNode = null;
   };
-
-  const resetState = (resetSamples = true) => {
-    closeSocket();
-    teardownAudio();
-    resetPlaybackFlags(resetSamples);
-    isPlaying = false;
-    stopPlaybackTimer();
-  };
+  const resetState = (resetSamples = true) => { closeSocket(); teardownAudio(); resetPlaybackFlags(resetSamples); isPlaying = false; stopPlaybackTimer(); };
+  const stopPlaybackTimer = () => { if (playbackTimer) { clearInterval(playbackTimer); playbackTimer = null; } };
+  const startPlaybackTimer = () => { stopPlaybackTimer(); playbackTimer = setInterval(() => setPlaybackElapsed(playbackSamples / SAMPLE_RATE), 250); };
 
   const createAudioChain = () => {
-    teardownAudio();
-    resetPlaybackFlags();
+    teardownAudio(); resetPlaybackFlags();
     audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: SAMPLE_RATE });
     scriptNode = audioCtx.createScriptProcessor(BUFFER_SIZE, 0, 1);
-
     const minBufferSamples = Math.floor(audioCtx.sampleRate * PREBUFFER_SEC);
-
     scriptNode.onaudioprocess = event => {
       const output = event.outputBuffer.getChannelData(0);
-      const needPrebuffer = !hasStartedPlayback;
       const socketClosed = !socket || socket.readyState === WebSocket.CLOSED || socket.readyState === WebSocket.CLOSING;
-
-      if (needPrebuffer) {
+      if (!hasStartedPlayback) {
         if (buffer.length >= minBufferSamples || socketClosed) {
           hasStartedPlayback = true;
-          if (!playbackStartedLogged) {
-            playbackStartedLogged = true;
-            appendLog('[Frontend] Browser started to play audio');
-            startPlaybackTimer();
-          }
-        } else {
-          output.fill(0);
-          return;
-        }
+          if (!playbackStartedLogged) { playbackStartedLogged = true; appendLog('[Frontend] Browser started to play audio'); startPlaybackTimer(); }
+        } else { output.fill(0); return; }
       }
-
-      const chunk = pullAudio(output.length);
-      output.set(chunk);
-
-      if (hasStartedPlayback) {
-        playbackSamples += output.length;
-      }
-
-      if (socketClosed && buffer.length === 0 && chunk.every(sample => sample === 0)) {
-        silentFrameCount += 1;
-        if (silentFrameCount >= 4) {
-          stop();
-        }
-      } else {
-        silentFrameCount = 0;
-      }
+      const chunk = pullAudio(output.length); output.set(chunk);
+      if (hasStartedPlayback) playbackSamples += output.length;
+      if (socketClosed && buffer.length === 0 && chunk.every(s => s === 0)) {
+        if (++silentFrameCount >= 4) stop();
+      } else silentFrameCount = 0;
     };
-
     scriptNode.connect(audioCtx.destination);
   };
 
-  const start = async () => {
-    if (isPlaying) {
-      return;
-    }
+  // ---- Generic non-streaming play (returns sampleRate used) ----
+  const playWavArrayBuffer = async (wavBuffer, engineLabel) => {
+    const sr = audioCtx.sampleRate || SAMPLE_RATE;
+    const decoded = await audioCtx.decodeAudioData(wavBuffer);
+    lastAudioSampleRate = decoded.sampleRate;
+    const channelData = decoded.getChannelData(0);
+    const pcm16 = new Int16Array(channelData.length);
+    for (let i = 0; i < channelData.length; i++) pcm16[i] = Math.round(Math.max(-1,Math.min(1,channelData[i])) * 32767);
+    recordedChunks.push(pcm16.buffer); recordedSamples += channelData.length;
+    updateSaveButtonState(); setModelGenerated(decoded.duration);
+    appendLog(`[${engineLabel}] Received audio — ${decoded.duration.toFixed(2)}s`);
+    const source = audioCtx.createBufferSource();
+    source.buffer = decoded; source.connect(audioCtx.destination);
+    khmerAudioSource = source;
+    appendLog('[Frontend] Browser started to play audio');
+    startPlaybackTimer(); source.start();
+    source.onended = () => {
+      khmerAudioSource = null;
+      if (isPlaying) {
+        stopPlaybackTimer(); setPlaybackElapsed(decoded.duration);
+        isPlaying = false; previewActive = false;
+        clearPreviewTimer(); streamingPreview?.classList.remove('streaming-active');
+        updateButtonLabel(); recordingComplete = true; updateSaveButtonState();
+        appendLog('[Frontend] Playback finished');
+        refreshUsageBadge();
+      }
+    };
+  };
 
-    const textValue = promptInput?.value || '';
-    const cfgValue = Number(cfgSelect.value);
+  const start = async () => {
+    if (isPlaying) return;
+    const textValue  = promptInput?.value || '';
+    const cfgValue   = Number(cfgSelect.value);
     const stepsValue = Number(stepsSelect.value);
     const voiceValue = voiceSelect.value || '';
-
     clearLogs();
-    const cfgDisplay = Number.isFinite(cfgValue) ? cfgValue.toFixed(3) : 'default';
-    const stepsDisplay = Number.isFinite(stepsValue) ? stepsValue : 'default';
-    appendLog(`[Frontend] Start button clicked, CFG=${cfgDisplay}, Steps=${stepsDisplay}, Speaker=${voiceValue || 'default'}`);
-    setModelGenerated(0);
-    setPlaybackElapsed(0);
+    appendLog(`[Frontend] Start clicked, CFG=${Number.isFinite(cfgValue)?cfgValue.toFixed(3):'default'}, Steps=${Number.isFinite(stepsValue)?stepsValue:'default'}, Speaker=${voiceValue||'default'}`);
+    setModelGenerated(0); setPlaybackElapsed(0);
+    resetState(true); clearRecordedChunks();
+    isPlaying = true; previewActive = true;
+    updateStreamingPreview(); updateButtonLabel();
 
-    resetState(true);
-    clearRecordedChunks();
-    isPlaying = true;
-    previewActive = true;
-    updateStreamingPreview();
-    updateButtonLabel();
-    createAudioChain();
+    // Auto-switch engine for Khmer text: Azure → Edge → MMS (last resort)
+    if (activeEngine === 'vibevoice' && hasKhmerText(textValue)) {
+      if (azAvailable) { setEngine('azure'); appendLog('[Frontend] Khmer detected — switched to Azure Neural'); }
+      else if (edgeAvailable) { setEngine('edge'); appendLog('[Frontend] Khmer detected — switched to Edge Neural'); }
+      else if (khmerAvailable) { setEngine('khmer'); appendLog('[Frontend] Khmer detected — switched to Khmer MMS (experimental)'); }
+    }
 
-    if (activeEngine === 'khmer') {
-      // ------------------------------------------------------------------
-      // Khmer path: POST text to /khmer-synth, decode WAV, play via WebAudio
-      // ------------------------------------------------------------------
-      const text = textValue;
-      const khmerVoiceLabel = (khmerVoiceSelect && khmerVoiceSelect.options[khmerVoiceSelect.selectedIndex]?.text) || 'Default';
-      appendLog(`[Khmer] Sending request — voice: ${khmerVoiceLabel}`);
-      isPlaying = true;
-      updateButtonLabel();
-
+    if (activeEngine === 'edge') {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+      const edgeVoice = edgeVoiceSelect?.value || 'km-KH-PisethNeural';
+      const edgeSpeed = edgeSpeedSelect?.value || '+0%';
+      const edgePitchHz = parseInt(edgePitch?.value || '0') + 'Hz';
+      const edgePitchStr = parseInt(edgePitch?.value || '0') >= 0 ? '+' + edgePitchHz : edgePitchHz;
+      appendLog(`[Edge] ${edgeVoice} | speed:${edgeSpeed} | pitch:${edgePitchStr}`);
       try {
-        const khmerVoice = (khmerVoiceSelect && khmerVoiceSelect.value) || 'default';
-        const resp = await fetch('/khmer-synth', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text, voice_style: khmerVoice }),
-        });
-        if (!resp.ok) {
-          const err = await resp.json().catch(() => ({ error: resp.statusText }));
-          throw new Error(err.error || resp.statusText);
-        }
-        const wavBuffer = await resp.arrayBuffer();
-        const decoded = await audioCtx.decodeAudioData(wavBuffer);
-        const channelData = decoded.getChannelData(0);
-
-        // Feed into buffer + recording
-        appendAudio(channelData);
-        const pcm16 = new Int16Array(channelData.length);
-        for (let i = 0; i < channelData.length; i++) pcm16[i] = Math.round(Math.max(-1,Math.min(1,channelData[i])) * 32767);
-        recordedChunks.push(pcm16.buffer);
-        recordedSamples += channelData.length;
-        updateSaveButtonState();
-
-        setModelGenerated(decoded.duration);
-        appendLog(`[Khmer] Received audio — ${decoded.duration.toFixed(2)}s`);
-        appendLog('[Frontend] Received first audio chunk');
-      } catch (err) {
-        appendLog(`[Error] Khmer TTS failed: ${err.message || err}`);
-        stop();
-        return;
-      }
+        const resp = await authFetch('/edge-synth', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text:textValue, voice:edgeVoice, rate:edgeSpeed, pitch:edgePitchStr }) });
+        if (!resp.ok) { const e = await resp.json().catch(()=>({error:resp.statusText})); throw new Error(e.error||resp.statusText); }
+        await playWavArrayBuffer(await resp.arrayBuffer(), 'Edge');
+      } catch (err) { appendLog(`[Error] Edge TTS failed: ${err.message||err}`); isPlaying = false; updateButtonLabel(); }
       return;
     }
 
-    // VibeVoice WebSocket path
+    if (activeEngine === 'azure') {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+      const azVoice = azVoiceSelect?.value || 'km-KH-SreymomNeural';
+      const azSpeed = azSpeedSelect?.value || 'medium';
+      const pitchHz = parseInt(azPitch?.value || '0') + 'Hz';
+      const volPct  = parseInt(azVolume?.value || '0');
+      const volStr  = volPct === 0 ? 'default' : (volPct > 0 ? `+${volPct}%` : `${volPct}%`);
+      appendLog(`[Azure] ${azVoice} | speed:${azSpeed} | pitch:${pitchHz} | volume:${volStr}`);
+      try {
+        const resp = await authFetch('/azure-synth', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text:textValue, voice:azVoice, rate:azSpeed, pitch:pitchHz, volume:volStr }) });
+        if (!resp.ok) { const e = await resp.json().catch(()=>({error:resp.statusText})); throw new Error(e.error||resp.statusText); }
+        await playWavArrayBuffer(await resp.arrayBuffer(), 'Azure');
+      } catch (err) { appendLog(`[Error] Azure TTS failed: ${err.message||err}`); isPlaying = false; updateButtonLabel(); }
+      return;
+    }
+
+    if (activeEngine === 'elevenlabs') {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+      const elVoice = elVoiceSelect?.value || '21m00Tcm4TlvDq8ikWAM';
+      const elModel = elModelSelect?.value || 'eleven_multilingual_v2';
+      appendLog(`[ElevenLabs] ${elModel} | ${elVoice}`);
+      try {
+        const resp = await authFetch('/elevenlabs-synth', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text:textValue, voice_id:elVoice, model_id:elModel, stability:parseFloat(elStability?.value)||0.5, similarity_boost:parseFloat(elSimilarity?.value)||0.75, style:parseFloat(elStyle?.value)||0.0, speed:parseFloat(elSpeed?.value)||1.0 }) });
+        if (!resp.ok) { const e = await resp.json().catch(()=>({error:resp.statusText})); throw new Error(e.error||resp.statusText); }
+        await playWavArrayBuffer(await resp.arrayBuffer(), 'ElevenLabs');
+      } catch (err) { appendLog(`[Error] ElevenLabs TTS failed: ${err.message||err}`); isPlaying = false; updateButtonLabel(); }
+      return;
+    }
+
+    if (activeEngine === 'google') {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+      const ggVoice = ggVoiceSelect?.value || 'km-KH-Standard-A';
+      const ggSpeedV = parseFloat(ggSpeed?.value) || 1.0;
+      const ggPitchV = parseFloat(ggPitch?.value) || 0.0;
+      appendLog(`[Google] ${ggVoice} | speed:${ggSpeedV.toFixed(2)}× | pitch:${ggPitchV.toFixed(1)}st`);
+      try {
+        const resp = await authFetch('/google-synth', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text:textValue, voice_id:ggVoice, speaking_rate:ggSpeedV, pitch:ggPitchV }) });
+        if (!resp.ok) { const e = await resp.json().catch(()=>({error:resp.statusText})); throw new Error(e.error||resp.statusText); }
+        await playWavArrayBuffer(await resp.arrayBuffer(), 'Google');
+      } catch (err) { appendLog(`[Error] Google TTS failed: ${err.message||err}`); isPlaying = false; updateButtonLabel(); }
+      return;
+    }
+
+    if (activeEngine === 'khmer') {
+      const kVoice = khmerVoiceSelect?.value || 'default';
+      const pAdj = parseFloat(pitchSlider.value) || 0;
+      const sAdj = parseFloat(speedSlider.value) || 1.0;
+      const hdMode = khmerHdToggle?.checked || false;
+      const hdSr = hdMode ? 44100 : 16000;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: hdSr });
+      appendLog(`[Khmer] ${kVoice} | pitch:${pAdj>=0?'+':''}${pAdj.toFixed(1)}st | speed:${sAdj.toFixed(2)}× | HD:${hdMode}`);
+      try {
+        const resp = await authFetch('/khmer-synth', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ text:textValue, voice_style:kVoice, pitch_adjust:pAdj, speed_adjust:sAdj, hd_mode:hdMode }) });
+        if (!resp.ok) { const e = await resp.json().catch(()=>({error:resp.statusText})); throw new Error(e.error||resp.statusText); }
+        await playWavArrayBuffer(await resp.arrayBuffer(), 'Khmer');
+      } catch (err) { appendLog(`[Error] Khmer TTS failed: ${err.message||err}`); isPlaying = false; updateButtonLabel(); }
+      return;
+    }
+
+    // VibeVoice WebSocket streaming path
+    createAudioChain();
     const params = new URLSearchParams();
     params.set('text', textValue);
-    if (!Number.isNaN(cfgValue)) {
-      params.set('cfg', cfgValue.toFixed(3));
-    }
-    if (!Number.isNaN(stepsValue)) {
-      params.set('steps', stepsValue.toString());
-    }
-    if (voiceValue) {
-      params.set('voice', voiceValue);
-    }
+    if (!Number.isNaN(cfgValue))   params.set('cfg',   cfgValue.toFixed(3));
+    if (!Number.isNaN(stepsValue)) params.set('steps', stepsValue.toString());
+    if (voiceValue) params.set('voice', voiceValue);
     const wsUrl = `${location.origin.replace(/^http/, 'ws')}/stream?${params.toString()}`;
-
     socket = new WebSocket(wsUrl);
     socket.binaryType = 'arraybuffer';
-
     socket.onmessage = event => {
-      if (typeof event.data === 'string') {
-        handleLogMessage(event.data);
-        return;
-      }
-
-      if (!(event.data instanceof ArrayBuffer)) {
-        return;
-      }
+      if (typeof event.data === 'string') { handleLogMessage(event.data); return; }
+      if (!(event.data instanceof ArrayBuffer)) return;
       const rawBuffer = event.data.slice(0);
       const view = new DataView(rawBuffer);
       const floatChunk = new Float32Array(view.byteLength / 2);
-      for (let i = 0; i < floatChunk.length; i += 1) {
-        floatChunk[i] = view.getInt16(i * 2, true) / 32768;
-      }
+      for (let i = 0; i < floatChunk.length; i++) floatChunk[i] = view.getInt16(i*2,true) / 32768;
       appendAudio(floatChunk);
-      recordedChunks.push(rawBuffer);
-      recordedSamples += floatChunk.length;
-      updateSaveButtonState();
-
-      if (!firstBrowserChunkLogged) {
-        firstBrowserChunkLogged = true;
-        appendLog('[Frontend] Received first audio chunk');
-      }
+      recordedChunks.push(rawBuffer); recordedSamples += floatChunk.length; updateSaveButtonState();
+      if (!firstBrowserChunkLogged) { firstBrowserChunkLogged = true; appendLog('[Frontend] Received first audio chunk'); }
     };
-
-    socket.onerror = err => {
-      console.error('WebSocket error', err);
-      appendLog(`[Error] WebSocket error: ${err?.message || err}`);
-      stop();
-    };
-
-    socket.onclose = () => {
-      socket = null;
-      if (recordedSamples > 0) {
-        recordingComplete = true;
-        updateSaveButtonState();
-      }
-    };
+    socket.onerror = err => { console.error('WebSocket error', err); appendLog(`[Error] WebSocket error: ${err?.message||err}`); stop(); };
+    socket.onclose = () => { socket = null; if (recordedSamples > 0) { recordingComplete = true; updateSaveButtonState(); } };
   };
 
   const stop = () => {
-    if (!isPlaying) {
-      resetState(false);
-      updateButtonLabel();
-      return;
-    }
-    resetState(false);
-    setPlaybackElapsed(Math.min(lastPlaybackElapsed, modelGeneratedTotal));
+    if (!isPlaying) { resetState(false); updateButtonLabel(); return; }
+    resetState(false); setPlaybackElapsed(Math.min(lastPlaybackElapsed, modelGeneratedTotal));
     appendLog('[Frontend] Playback stopped');
-    if (recordedSamples > 0) {
-      recordingComplete = true;
-      updateSaveButtonState();
-    }
-    previewActive = false;
-    clearPreviewTimer();
-    streamingPreview?.classList.remove('streaming-active');
+    if (recordedSamples > 0) { recordingComplete = true; updateSaveButtonState(); }
+    previewActive = false; clearPreviewTimer(); streamingPreview?.classList.remove('streaming-active');
     updateButtonLabel();
   };
 
-  controlBtn.addEventListener('click', () => {
-    if (isPlaying) {
-      stop();
-    } else {
-      start();
+  controlBtn.addEventListener('click', () => { if (isPlaying) stop(); else start(); });
+  updateButtonLabel(); updateSaveButtonState();
+
+  // ---- Save dialog ----
+  const saveDialogOverlay = document.getElementById('saveDialogOverlay');
+  const saveFilenameInput = document.getElementById('saveFilename');
+  const saveCategoryChip  = document.getElementById('saveCategoryChip');
+  const saveDialogResult  = document.getElementById('saveDialogResult');
+
+  const getSaveCategory = () => {
+    const voiceLabels = {
+      khmer: 'Khmer_MMS',
+      edge: 'Edge_' + (edgeVoiceSelect?.value||'').replace('km-KH-','').replace('Neural',''),
+      vibevoice: 'VibeVoice',
+      azure: 'Azure_' + (azVoiceSelect?.value||'').replace('km-KH-','').replace('Neural',''),
+      elevenlabs: 'ElevenLabs_' + ((elVoiceSelect?.options[elVoiceSelect?.selectedIndex]?.text||'').split(' ')[0]),
+      google: 'Google_' + (ggVoiceSelect?.options[ggVoiceSelect?.selectedIndex]?.text||'').split(' ')[0],
+    };
+    return voiceLabels[activeEngine] || activeEngine;
+  };
+
+  const openSaveDialog = () => {
+    const ts = new Date().toISOString().slice(0,19).replace(/[T:]/g,'-').replace(/-/g,activeEngine==='vibevoice'?'_':'-');
+    saveFilenameInput.value = `vibevoice_${activeEngine}_${ts}`;
+    saveCategoryChip.textContent = getSaveCategory();
+    saveDialogResult.className = ''; saveDialogResult.textContent = '';
+    saveDialogOverlay.classList.add('open');
+  };
+
+  if (saveBtn) saveBtn.addEventListener('click', () => {
+    if (!recordedSamples) { appendLog('[Frontend] Save requested but no audio received yet'); return; }
+    openSaveDialog();
+  });
+
+  document.getElementById('saveDialogCloseBtn').addEventListener('click', () => saveDialogOverlay.classList.remove('open'));
+  saveDialogOverlay.addEventListener('click', e => { if (e.target === saveDialogOverlay) saveDialogOverlay.classList.remove('open'); });
+
+  document.getElementById('saveBrowserBtn').addEventListener('click', () => {
+    const blob = createWavBlob(lastAudioSampleRate || SAMPLE_RATE);
+    if (!blob) return;
+    revokeDownloadUrl();
+    downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = (saveFilenameInput.value || 'audio') + '.wav';
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    appendLog('[Frontend] Audio download triggered');
+  });
+
+  document.getElementById('saveToServerBtn').addEventListener('click', async () => {
+    const blob = createWavBlob(lastAudioSampleRate || SAMPLE_RATE);
+    if (!blob) { saveDialogResult.className = 'error'; saveDialogResult.textContent = 'No audio to save.'; return; }
+    saveDialogResult.className = ''; saveDialogResult.textContent = 'Converting and saving…';
+    try {
+      const b64 = await wavBlobToBase64(blob);
+      const category = getSaveCategory();
+      const [engine, model] = (category + '_').split('_');
+      const resp = await authFetch('/save-audio', {
+        method: 'POST', headers: {'Content-Type':'application/json'},
+        body: JSON.stringify({ wav_b64: b64, filename: saveFilenameInput.value || 'audio', engine: engine.toLowerCase(), model: model || '' }),
+      });
+      const d = await resp.json();
+      if (resp.ok) {
+        const msg = `Saved (${d.format.toUpperCase()}, ${d.size_kb} KB): ${d.path}`;
+        saveDialogResult.className = 'success'; saveDialogResult.textContent = msg;
+        showToast('Saved: ' + d.path, 'success');
+        appendLog('[Frontend] ' + msg);
+      } else {
+        saveDialogResult.className = 'error'; saveDialogResult.textContent = 'Error: ' + (d.error || resp.statusText);
+      }
+    } catch (e) {
+      saveDialogResult.className = 'error'; saveDialogResult.textContent = 'Error: ' + e.message;
     }
   });
-  if (saveBtn) {
-    saveBtn.addEventListener('click', handleSaveClick);
+
+  window.addEventListener('beforeunload', () => { resetState(); clearPreviewTimer(); revokeDownloadUrl(); });
+
+  // --- PWA Service Worker & Install Prompt ---
+  let deferredPrompt = null;
+  const installPwaBtn = document.getElementById('installPwaBtn');
+  
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('[PWA] ServiceWorker registered with scope:', reg.scope))
+        .catch(err => console.warn('[PWA] ServiceWorker registration failed:', err));
+    });
   }
-  updateButtonLabel();
-  updateSaveButtonState();
-  window.addEventListener('beforeunload', () => {
-    resetState();
-    clearPreviewTimer();
-    revokeDownloadUrl();
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installPwaBtn) {
+      installPwaBtn.style.display = 'inline-block';
+    }
+    console.log('[PWA] beforeinstallprompt event fired');
+  });
+
+  if (installPwaBtn) {
+    installPwaBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      installPwaBtn.style.display = 'none';
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      console.log(`[PWA] User response to install prompt: ${outcome}`);
+      deferredPrompt = null;
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    if (installPwaBtn) installPwaBtn.style.display = 'none';
+    showToast('VibeVoice installed as an app!', 'success');
+    console.log('[PWA] App successfully installed');
   });
 })();
 </script>
-</body>
 </html>

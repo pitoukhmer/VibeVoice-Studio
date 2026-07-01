@@ -174,5 +174,12 @@ tags
 /checkpoint/
 /checkpoints/
 exp
-.gradio/
 experimental_voices
+
+# Local database & test scratch files
+*.db
+test_*.py
+test_*.png
+test_*.wav
+/tmp/
+.claude/
