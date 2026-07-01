@@ -10,6 +10,7 @@ echo "🚀 Starting VibeVoice Studio deployment on Hostinger VPS..."
 echo "📦 Checking system dependencies..."
 sudo apt-get update
 sudo apt-get install -y git curl ufw nginx certbot python3-certbot-nginx
+sudo systemctl enable --now nginx || true
 
 # 2. Install Docker & Docker Compose if not present
 if ! command -v docker &> /dev/null; then
@@ -46,8 +47,9 @@ echo "1. Edit /etc/nginx/sites-available/vibevoice (or copy from deploy/nginx.co
 echo "   sudo cp deploy/nginx.conf /etc/nginx/sites-available/vibevoice"
 echo "   sudo ln -sf /etc/nginx/sites-available/vibevoice /etc/nginx/sites-enabled/"
 echo "   sudo rm -f /etc/nginx/sites-enabled/default"
-echo "2. Test Nginx and reload:"
-echo "   sudo nginx -t && sudo systemctl reload nginx"
-echo "3. Enable free SSL via Let's Encrypt:"
-echo "   sudo certbot --nginx -d yourdomain.com"
+echo "2. Test Nginx and restart service:"
+echo "   sudo nginx -t && sudo systemctl restart nginx"
+echo "3. Enable free SSL via Let's Encrypt (enter your email when prompted):"
+echo "   sudo certbot --nginx -d yourdomain.com -d www.yourdomain.com"
 echo "=============================================================================="
+
