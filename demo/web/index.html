@@ -683,7 +683,7 @@
           ⚠️ Experimental / offline — non-commercial license (CC-BY-NC-4.0), not for client delivery.
         </span>
         <span class="mms-warning" id="cpuSlowWarning" style="display:none">
-          ⏳ CPU mode — audio generation may take 2–10 minutes. Consider using Edge (Khmer Neural) for faster results.
+          🚫 VibeVoice requires a GPU to run. On CPU it takes 2–10 min per sentence. Use <strong>Edge (Khmer Neural)</strong> — it's free and instant.
         </span>
         <span class="edge-note" id="edgeNote" style="display:none">
           Edge Neural TTS · Free, no API key needed · Same voices as Azure
@@ -1502,16 +1502,24 @@
       // Engine availability
       const engines = Array.isArray(data.engines) ? data.engines : [];
 
-      const vibeE = engines.find(e => e.id === 'vibevoice');
-      if (vibeE?.device === 'cpu') { vibeVoiceIsCpu = true; }
-      if (activeEngine === 'vibevoice') {
-        const cpuWarn = document.getElementById('cpuSlowWarning');
-        if (cpuWarn) cpuWarn.style.display = vibeVoiceIsCpu ? '' : 'none';
-      }
-
+      // Resolve Edge availability first so auto-switch below can use it
       const edgeE = engines.find(e => e.id === 'edge');
       if (edgeE?.available) { edgeAvailable = true; engineEdgeBtn.disabled = false; engineEdgeBtn.textContent = '🇰🇭 Edge (Khmer Neural)'; appendLog('[Frontend] Edge Neural TTS ready'); }
       else { engineEdgeBtn.textContent = '🇰🇭 Edge (Khmer Neural) — unavailable'; engineEdgeBtn.disabled = true; }
+
+      const vibeE = engines.find(e => e.id === 'vibevoice');
+      if (vibeE?.device === 'cpu') {
+        vibeVoiceIsCpu = true;
+        engineVibeBtn.disabled = true;
+        engineVibeBtn.classList.add('needs-config');
+        engineVibeBtn.textContent = '⚡ VibeVoice — GPU required';
+        const cpuWarn = document.getElementById('cpuSlowWarning');
+        if (cpuWarn) cpuWarn.style.display = '';
+        // Auto-switch to Edge (best free option) when on CPU
+        if (activeEngine === 'vibevoice') {
+          if (edgeAvailable) { setEngine('edge'); appendLog('[Frontend] CPU server — defaulted to Edge (Khmer Neural)'); }
+        }
+      }
 
       const khmerE = engines.find(e => e.id === 'khmer');
       if (khmerE?.available) {
@@ -1742,6 +1750,10 @@
     updateStreamingPreview(); updateButtonLabel();
 
     // Guard: engines that need configuration
+    if (activeEngine === 'vibevoice' && vibeVoiceIsCpu) {
+      showToast('VibeVoice needs a GPU VPS. Switch to Edge (Khmer Neural) — it\'s free and instant.', 'error');
+      isPlaying = false; updateButtonLabel(); return;
+    }
     if (activeEngine === 'azure' && !azAvailable) {
       showToast('Azure Neural needs an API key. Add it in Admin Panel → Settings.', 'error');
       isPlaying = false; updateButtonLabel(); return;
