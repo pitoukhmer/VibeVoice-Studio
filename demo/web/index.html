@@ -653,6 +653,9 @@
         <span class="mms-warning" id="mmsWarning" style="display:none">
           ⚠️ Experimental / offline — non-commercial license (CC-BY-NC-4.0), not for client delivery.
         </span>
+        <span class="mms-warning" id="cpuSlowWarning" style="display:none">
+          ⏳ CPU mode — audio generation may take 2–10 minutes. Consider using Edge (Khmer Neural) for faster results.
+        </span>
         <span class="edge-note" id="edgeNote" style="display:none">
           Edge Neural TTS · Free, no API key needed · Same voices as Azure
         </span>
@@ -1267,6 +1270,7 @@
   let azAvailable    = false;
   let elAvailable    = false;
   let ggAvailable    = false;
+  let vibeVoiceIsCpu = false;
   let khmerAudioSource = null;
 
   const revokeDownloadUrl = () => {
@@ -1368,8 +1372,11 @@
     engineGgBtn.classList.toggle('active',    engine === 'google');
     const isEdge = engine === 'edge', isKhmer = engine === 'khmer', isAz = engine === 'azure',
           isEl = engine === 'elevenlabs', isGg = engine === 'google';
+    const isVibe = engine === 'vibevoice';
     khmerNote.style.display = isKhmer ? '' : 'none';
     mmsWarning.style.display = isKhmer ? '' : 'none';
+    const cpuWarn = document.getElementById('cpuSlowWarning');
+    if (cpuWarn) cpuWarn.style.display = (isVibe && vibeVoiceIsCpu) ? '' : 'none';
     edgeNote.style.display = isEdge ? '' : 'none';
     vibevoiceOnlyEls.forEach(e => e.classList.toggle('hidden', isEdge || isKhmer || isAz || isEl || isGg));
     khmerOnlyEls.forEach(e => e.classList.toggle('visible', isKhmer));
@@ -1449,6 +1456,13 @@
 
       // Engine availability
       const engines = Array.isArray(data.engines) ? data.engines : [];
+
+      const vibeE = engines.find(e => e.id === 'vibevoice');
+      if (vibeE?.device === 'cpu') { vibeVoiceIsCpu = true; }
+      if (activeEngine === 'vibevoice') {
+        const cpuWarn = document.getElementById('cpuSlowWarning');
+        if (cpuWarn) cpuWarn.style.display = vibeVoiceIsCpu ? '' : 'none';
+      }
 
       const edgeE = engines.find(e => e.id === 'edge');
       if (edgeE?.available) { edgeAvailable = true; engineEdgeBtn.disabled = false; engineEdgeBtn.textContent = '🇰🇭 Edge (Khmer Neural)'; appendLog('[Frontend] Edge Neural TTS ready'); }

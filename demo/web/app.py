@@ -1463,7 +1463,7 @@ def get_config():
         "voices":       voices,
         "default_voice": service.default_voice_key,
         "engines": [
-            {"id": "vibevoice",  "label": "VibeVoice (Streaming)", "available": True},
+            {"id": "vibevoice",  "label": "VibeVoice (Streaming)", "available": True, "device": service.device},
             {"id": "edge",       "label": "🇰🇭 Edge (Khmer Neural)", "available": edge.available},
             {"id": "azure",      "label": "☁️ Azure Neural",         "available": az.available},
             {"id": "khmer",      "label": mms_label,                 "available": khmer.loaded},

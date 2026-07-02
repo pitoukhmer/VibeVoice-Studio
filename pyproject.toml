@@ -36,6 +36,8 @@ dependencies = [
     "fastapi",
     "pydub",
     "requests",
+    "edge-tts>=6.1.9",
+    "tha",
 ]
 
 
