@@ -435,6 +435,34 @@
   #toast.show { transform: translateY(0); opacity: 1; }
   #toast.success { background: #166534; }
   #toast.error { background: #991b1b; }
+
+  /* ---- Char counter ---- */
+  .char-counter {
+    font-size: 11px; color: var(--text-muted); text-align: right; margin-top: 2px;
+  }
+  .char-counter.warn  { color: #d97706; }
+  .char-counter.limit { color: #dc3545; font-weight: 600; }
+
+  /* ---- Download button ---- */
+  #downloadAudio {
+    border: 1px solid rgba(34,197,94,0.35); background: #f0fdf4; color: #166534;
+    padding: 8px 18px; border-radius: 999px; cursor: pointer; font-size: 13px; font-weight: 500;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  #downloadAudio:hover  { background: #dcfce7; border-color: rgba(34,197,94,0.5); }
+  #downloadAudio:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* ---- Engine btn — selectable but needs config ---- */
+  .engine-btn.needs-config {
+    opacity: 0.7; border-style: dashed;
+  }
+  .engine-btn.needs-config:hover { background: #e6e9ff; border-style: dashed; }
+
+  /* ---- Generation status label ---- */
+  #genStatus {
+    font-size: 12px; color: var(--text-muted); font-style: italic; display: none;
+  }
+  #genStatus.visible { display: inline; }
 </style>
 </head>
 <body>
@@ -625,6 +653,7 @@
       <label class="field">
         <span class="field-label">Text</span>
         <textarea id="prompt" class="text-input" rows="4">Enter your text here and click "Start" to instantly hear the VibeVoice-Realtime TTS output audio.</textarea>
+        <span class="char-counter" id="charCounter">0 chars</span>
       </label>
       <div id="streamingPreviewContainer">
         <div id="streamingPreviewHeader"><span>Streaming Input Text</span></div>
@@ -640,9 +669,9 @@
         <span class="field-label">Engine</span>
         <div class="engine-selector" id="engineSelector">
           <button id="engineVibevoice"  class="engine-btn active" data-engine="vibevoice">⚡ VibeVoice (Streaming)</button>
-          <button id="engineEdge"      class="engine-btn" data-engine="edge"       disabled>🇰🇭 Edge (Khmer Neural) — checking…</button>
-          <button id="engineAzure"     class="engine-btn" data-engine="azure"      disabled>☁️ Azure Neural — checking…</button>
-          <button id="engineKhmer"     class="engine-btn" data-engine="khmer"      disabled>🇰🇭 Khmer (MMS) ⚠️ — loading…</button>
+          <button id="engineEdge"      class="engine-btn" data-engine="edge">🇰🇭 Edge (Khmer Neural) — checking…</button>
+          <button id="engineAzure"     class="engine-btn needs-config" data-engine="azure">☁️ Azure Neural — no key</button>
+          <button id="engineKhmer"     class="engine-btn needs-config" data-engine="khmer">🇰🇭 Khmer (MMS) ⚠️ — loading…</button>
           <button id="engineElevenLabs" class="engine-btn" data-engine="elevenlabs" disabled>🎙️ ElevenLabs — checking…</button>
           <button id="engineGoogle"    class="engine-btn" data-engine="google"     disabled style="display:none">🔍 Google TTS — checking…</button>
         </div>
@@ -825,7 +854,7 @@
         </label>
         <label class="range-control">
           <span>Inference Steps</span>
-          <input id="inferenceSteps" type="range" min="5" max="20" step="1" value="5" />
+          <input id="inferenceSteps" type="range" min="2" max="20" step="1" value="3" />
           <span class="range-value" id="stepsValue">5</span>
         </label>
         <button id="resetControls" type="button" class="secondary-btn">Reset Controls</button>
@@ -833,7 +862,9 @@
 
       <div class="control-row">
         <button id="playback">Start</button>
-        <button id="saveAudio" type="button" class="secondary-btn" disabled>Save</button>
+        <button id="downloadAudio" type="button" disabled>⬇ Download MP3</button>
+        <button id="saveAudio" type="button" class="secondary-btn" disabled>Save to Server</button>
+        <span id="genStatus"></span>
       </div>
       <div id="usageBadge"></div>
     </section>
@@ -1208,6 +1239,8 @@
   const engineAzBtn     = document.getElementById('engineAzure');
   const engineElBtn     = document.getElementById('engineElevenLabs');
   const engineGgBtn     = document.getElementById('engineGoogle');
+  const downloadBtn     = document.getElementById('downloadAudio');
+  const genStatusEl     = document.getElementById('genStatus');
   const khmerNote       = document.getElementById('khmerNote');
   const mmsWarning      = document.getElementById('mmsWarning');
   const edgeNote        = document.getElementById('edgeNote');
@@ -1278,7 +1311,9 @@
   };
 
   const updateSaveButtonState = () => {
-    if (saveBtn) saveBtn.disabled = recordedSamples === 0 || !recordingComplete;
+    const ready = recordedSamples > 0 && recordingComplete;
+    if (saveBtn) saveBtn.disabled = !ready;
+    if (downloadBtn) downloadBtn.disabled = !ready;
   };
 
   const clearRecordedChunks = () => {
@@ -1314,6 +1349,16 @@
   cfgSelect.addEventListener('input', updateCfgDisplay);
   stepsSelect.addEventListener('input', updateStepsDisplay);
   updateCfgDisplay(); updateStepsDisplay();
+
+  const charCounter = document.getElementById('charCounter');
+  const updateCharCounter = () => {
+    if (!charCounter || !promptInput) return;
+    const n = (promptInput.value || '').length;
+    charCounter.textContent = n.toLocaleString() + ' chars';
+    charCounter.className = 'char-counter' + (n > 5000 ? ' limit' : n > 2000 ? ' warn' : '');
+  };
+  if (promptInput) promptInput.addEventListener('input', updateCharCounter);
+  updateCharCounter();
 
   const pad2 = v => v.toString().padStart(2,'0');
   const pad3 = v => v.toString().padStart(3,'0');
@@ -1389,11 +1434,11 @@
   };
 
   engineVibeBtn.addEventListener('click',  () => setEngine('vibevoice'));
-  engineEdgeBtn.addEventListener('click',  () => { if (edgeAvailable) setEngine('edge'); });
-  engineKhmerBtn.addEventListener('click', () => { if (khmerAvailable) setEngine('khmer'); });
-  engineAzBtn.addEventListener('click',    () => { if (azAvailable)    setEngine('azure'); });
-  engineElBtn.addEventListener('click',    () => { if (elAvailable)    setEngine('elevenlabs'); });
-  engineGgBtn.addEventListener('click',    () => { if (ggAvailable)    setEngine('google'); });
+  engineEdgeBtn.addEventListener('click',  () => setEngine('edge'));
+  engineKhmerBtn.addEventListener('click', () => setEngine('khmer'));
+  engineAzBtn.addEventListener('click',    () => setEngine('azure'));
+  engineElBtn.addEventListener('click',    () => { if (elAvailable) setEngine('elevenlabs'); });
+  engineGgBtn.addEventListener('click',    () => { if (ggAvailable) setEngine('google'); });
 
   const hasKhmerText = (text) => /[ក-៿]/.test(text);
 
@@ -1470,26 +1515,42 @@
 
       const khmerE = engines.find(e => e.id === 'khmer');
       if (khmerE?.available) {
-        khmerAvailable = true; engineKhmerBtn.disabled = false;
+        khmerAvailable = true; engineKhmerBtn.classList.remove('needs-config');
         engineKhmerBtn.textContent = khmerE.label || '🇰🇭 Khmer (MMS) ⚠️ Experimental';
       } else {
+        engineKhmerBtn.classList.add('needs-config');
         engineKhmerBtn.textContent = '🇰🇭 Khmer (MMS) ⚠️ — loading…';
         const poll = setInterval(async () => {
           try {
             const r = await authFetch('/config'); const d = await r.json();
             const ke = (d.engines||[]).find(e => e.id === 'khmer');
-            if (ke?.available) { khmerAvailable = true; engineKhmerBtn.disabled = false; engineKhmerBtn.textContent = ke.label || '🇰🇭 Khmer (MMS) ⚠️ Experimental'; appendLog('[Frontend] Khmer MMS engine ready (experimental)'); clearInterval(poll); }
+            if (ke?.available) {
+              khmerAvailable = true; engineKhmerBtn.classList.remove('needs-config');
+              engineKhmerBtn.textContent = ke.label || '🇰🇭 Khmer (MMS) ⚠️ Experimental';
+              appendLog('[Frontend] Khmer MMS engine ready (experimental)'); clearInterval(poll);
+            }
           } catch (_) {}
         }, 1500);
       }
 
       const azE = engines.find(e => e.id === 'azure');
-      if (azE?.available) { azAvailable = true; engineAzBtn.disabled = false; engineAzBtn.textContent = '☁️ Azure Neural'; appendLog('[Frontend] Azure Neural TTS ready'); }
-      else { engineAzBtn.textContent = '☁️ Azure Neural — no key'; engineAzBtn.disabled = true; }
+      if (azE?.available) {
+        azAvailable = true; engineAzBtn.classList.remove('needs-config');
+        engineAzBtn.textContent = '☁️ Azure Neural'; appendLog('[Frontend] Azure Neural TTS ready');
+      } else {
+        engineAzBtn.classList.add('needs-config');
+        engineAzBtn.textContent = '☁️ Azure Neural — no key';
+      }
 
       const elE = engines.find(e => e.id === 'elevenlabs');
-      if (elE?.available) { elAvailable = true; engineElBtn.disabled = false; engineElBtn.textContent = '🎙️ ElevenLabs'; appendLog('[Frontend] ElevenLabs ready'); }
-      else { engineElBtn.textContent = '🎙️ ElevenLabs — no API key'; engineElBtn.disabled = true; }
+      if (elE?.available) {
+        elAvailable = true; engineElBtn.disabled = false; engineElBtn.classList.remove('needs-config');
+        engineElBtn.textContent = '🎙️ ElevenLabs'; appendLog('[Frontend] ElevenLabs ready');
+      } else {
+        engineElBtn.classList.add('needs-config'); engineElBtn.disabled = false;
+        engineElBtn.textContent = '🎙️ ElevenLabs — no API key';
+        engineElBtn.onclick = () => showToast('Add your ElevenLabs API key in Admin Panel → Settings.', 'error');
+      }
 
       const ggE = engines.find(e => e.id === 'google');
       if (ggE?.available) { ggAvailable = true; engineGgBtn.disabled = false; engineGgBtn.textContent = '🔍 Google TTS'; engineGgBtn.style.display = ''; appendLog('[Frontend] Google TTS ready'); }
@@ -1588,6 +1649,7 @@
   };
 
   const updateButtonLabel = () => { controlBtn.textContent = isPlaying ? 'Stop' : 'Start'; controlBtn.classList.toggle('playing', isPlaying); };
+  const setGenStatus = (msg) => { if (!genStatusEl) return; if (msg) { genStatusEl.textContent = msg; genStatusEl.classList.add('visible'); } else { genStatusEl.textContent = ''; genStatusEl.classList.remove('visible'); } };
   const appendAudio = chunk => { const m = new Float32Array(buffer.length + chunk.length); m.set(buffer,0); m.set(chunk,buffer.length); buffer = m; };
   const pullAudio = frameCount => {
     if (buffer.length === 0) return new Float32Array(frameCount);
@@ -1610,7 +1672,7 @@
     if (audioCtx) { try { audioCtx.close(); } catch (e) {} }
     audioCtx = null; scriptNode = null;
   };
-  const resetState = (resetSamples = true) => { closeSocket(); teardownAudio(); resetPlaybackFlags(resetSamples); isPlaying = false; stopPlaybackTimer(); };
+  const resetState = (resetSamples = true) => { closeSocket(); teardownAudio(); resetPlaybackFlags(resetSamples); isPlaying = false; stopPlaybackTimer(); setGenStatus(''); };
   const stopPlaybackTimer = () => { if (playbackTimer) { clearInterval(playbackTimer); playbackTimer = null; } };
   const startPlaybackTimer = () => { stopPlaybackTimer(); playbackTimer = setInterval(() => setPlaybackElapsed(playbackSamples / SAMPLE_RATE), 250); };
 
@@ -1679,6 +1741,16 @@
     isPlaying = true; previewActive = true;
     updateStreamingPreview(); updateButtonLabel();
 
+    // Guard: engines that need configuration
+    if (activeEngine === 'azure' && !azAvailable) {
+      showToast('Azure Neural needs an API key. Add it in Admin Panel → Settings.', 'error');
+      isPlaying = false; updateButtonLabel(); return;
+    }
+    if (activeEngine === 'khmer' && !khmerAvailable) {
+      showToast('Khmer MMS model is still loading. Please wait a moment and try again.', '');
+      isPlaying = false; updateButtonLabel(); return;
+    }
+
     // Auto-switch engine for Khmer text: Azure → Edge → MMS (last resort)
     if (activeEngine === 'vibevoice' && hasKhmerText(textValue)) {
       if (azAvailable) { setEngine('azure'); appendLog('[Frontend] Khmer detected — switched to Azure Neural'); }
@@ -1687,6 +1759,7 @@
     }
 
     if (activeEngine === 'edge') {
+      setGenStatus('⏳ Requesting Edge TTS…');
       audioCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
       const edgeVoice = edgeVoiceSelect?.value || 'km-KH-PisethNeural';
       const edgeSpeed = edgeSpeedSelect?.value || '+0%';
@@ -1745,6 +1818,7 @@
     }
 
     if (activeEngine === 'khmer') {
+      setGenStatus('⏳ Synthesizing Khmer audio…');
       const kVoice = khmerVoiceSelect?.value || 'default';
       const pAdj = parseFloat(pitchSlider.value) || 0;
       const sAdj = parseFloat(speedSlider.value) || 1.0;
@@ -1761,6 +1835,7 @@
     }
 
     // VibeVoice WebSocket streaming path
+    setGenStatus('⏳ Generating audio on CPU — please wait…');
     createAudioChain();
     const params = new URLSearchParams();
     params.set('text', textValue);
@@ -1779,7 +1854,7 @@
       for (let i = 0; i < floatChunk.length; i++) floatChunk[i] = view.getInt16(i*2,true) / 32768;
       appendAudio(floatChunk);
       recordedChunks.push(rawBuffer); recordedSamples += floatChunk.length; updateSaveButtonState();
-      if (!firstBrowserChunkLogged) { firstBrowserChunkLogged = true; appendLog('[Frontend] Received first audio chunk'); }
+      if (!firstBrowserChunkLogged) { firstBrowserChunkLogged = true; appendLog('[Frontend] Received first audio chunk'); setGenStatus('▶ Playing…'); }
     };
     socket.onerror = err => { console.error('WebSocket error', err); appendLog(`[Error] WebSocket error: ${err?.message||err}`); stop(); };
     socket.onclose = () => { socket = null; if (recordedSamples > 0) { recordingComplete = true; updateSaveButtonState(); } };
@@ -1791,11 +1866,53 @@
     appendLog('[Frontend] Playback stopped');
     if (recordedSamples > 0) { recordingComplete = true; updateSaveButtonState(); }
     previewActive = false; clearPreviewTimer(); streamingPreview?.classList.remove('streaming-active');
+    setGenStatus('');
     updateButtonLabel();
   };
 
   controlBtn.addEventListener('click', () => { if (isPlaying) stop(); else start(); });
   updateButtonLabel(); updateSaveButtonState();
+
+  // Keyboard shortcut: Ctrl+Enter to start/stop
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (isPlaying) stop(); else start(); }
+    if (e.key === 'Escape' && isPlaying) { e.preventDefault(); stop(); }
+  });
+
+  // Download MP3 button
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', async () => {
+      if (!recordedSamples || !recordingComplete) return;
+      const blob = createWavBlob(lastAudioSampleRate || SAMPLE_RATE);
+      if (!blob) return;
+      downloadBtn.disabled = true; downloadBtn.textContent = '⏳ Converting…';
+      try {
+        const b64 = await wavBlobToBase64(blob);
+        const ts  = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+        const filename = `vibevoice_${activeEngine}_${ts}`;
+        const resp = await authFetch('/download-audio', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ wav_b64: b64, filename }),
+        });
+        if (!resp.ok) throw new Error(await resp.text());
+        const dlBlob = await resp.blob();
+        const ext    = resp.headers.get('Content-Type')?.includes('mpeg') ? 'mp3' : 'wav';
+        const url    = URL.createObjectURL(dlBlob);
+        const a      = document.createElement('a');
+        a.href = url; a.download = filename + '.' + ext;
+        document.body.appendChild(a); a.click(); document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Downloaded: ' + filename + '.' + ext, 'success');
+        appendLog('[Frontend] Audio downloaded as ' + ext.toUpperCase());
+      } catch (err) {
+        showToast('Download failed: ' + err.message, 'error');
+      } finally {
+        downloadBtn.disabled = false; downloadBtn.textContent = '⬇ Download MP3';
+        updateSaveButtonState();
+      }
+    });
+  }
 
   // ---- Save dialog ----
   const saveDialogOverlay = document.getElementById('saveDialogOverlay');

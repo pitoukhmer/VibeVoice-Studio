@@ -1242,6 +1242,12 @@ async def _startup() -> None:
     app.state.db = db
     app.state.tokens = _tokens
 
+    # Maximize CPU throughput for inference
+    _cpu_count = os.cpu_count() or 4
+    torch.set_num_threads(_cpu_count)
+    torch.set_num_interop_threads(min(4, _cpu_count))
+    print(f"[startup] PyTorch CPU threads: {_cpu_count}")
+
     model_path = os.environ.get("MODEL_PATH", "microsoft/VibeVoice-Realtime-0.5B")
 
     device = os.environ.get("MODEL_DEVICE", "cuda")
@@ -1736,6 +1742,38 @@ async def save_audio(payload: dict) -> Response:
         "size_kb": round(wav_path.stat().st_size / 1024),
         "note": "ffmpeg not found; saved as WAV. Install ffmpeg for MP3.",
     }), media_type="application/json")
+
+
+@app.post("/download-audio")
+async def download_audio_file(payload: dict) -> Response:
+    """Convert WAV (base64) to MP3 via ffmpeg and return as a browser download."""
+    wav_b64  = (payload.get("wav_b64")  or "").strip()
+    filename = (payload.get("filename") or "vibevoice_audio").strip()
+    filename = re.sub(r'[/\\:*?"<>|]', '_', filename)[:80] or "vibevoice_audio"
+    if not wav_b64:
+        return Response(content='{"error":"wav_b64 required"}', status_code=400, media_type="application/json")
+    try:
+        wav_bytes = base64.b64decode(wav_b64)
+    except Exception:
+        return Response(content='{"error":"Invalid base64"}', status_code=400, media_type="application/json")
+    try:
+        result = subprocess.run(
+            ['ffmpeg', '-y', '-i', 'pipe:0', '-f', 'mp3', '-q:a', '2', 'pipe:1'],
+            input=wav_bytes, capture_output=True, timeout=30,
+        )
+        if result.returncode == 0 and result.stdout:
+            return Response(
+                content=result.stdout,
+                media_type="audio/mpeg",
+                headers={"Content-Disposition": f'attachment; filename="{filename}.mp3"'},
+            )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        pass
+    return Response(
+        content=wav_bytes,
+        media_type="audio/wav",
+        headers={"Content-Disposition": f'attachment; filename="{filename}.wav"'},
+    )
 
 
 # ---------------------------------------------------------------------------
