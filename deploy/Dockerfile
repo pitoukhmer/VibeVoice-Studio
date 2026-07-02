@@ -4,6 +4,7 @@ FROM python:3.11-slim
 # Set environment variables
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    MODEL_PATH="microsoft/VibeVoice-Realtime-0.5B" \
     MODEL_DEVICE=cpu \
     PORT=8000
 

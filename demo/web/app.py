@@ -1242,9 +1242,7 @@ async def _startup() -> None:
     app.state.db = db
     app.state.tokens = _tokens
 
-    model_path = os.environ.get("MODEL_PATH")
-    if not model_path:
-        raise RuntimeError("MODEL_PATH not set in environment")
+    model_path = os.environ.get("MODEL_PATH", "microsoft/VibeVoice-Realtime-0.5B")
 
     device = os.environ.get("MODEL_DEVICE", "cuda")
 
